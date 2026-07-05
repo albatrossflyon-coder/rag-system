@@ -14,14 +14,22 @@ from src.pipeline import bootstrap_corpus as bootstrap_local_corpus, new_pipelin
 from src.retrieval import HybridRetriever
 from src.reranking import CrossEncoderReranker
 from src.generation import ClaudeGenerator
+from src.agent.graph import build_agent
 from config.settings import settings
 
 # Initialize components
 loader = CorpusLoader(corpus_path=settings.corpus_path)
 chunker = SemanticChunker(chunk_size=settings.chunk_max_tokens, overlap=settings.chunk_overlap)
-retriever = HybridRetriever(top_k=settings.retrieval_top_k, use_pinecone=settings.deployment_env == "production")
+# Agent (rank/draft) paths need a wider candidate pool than plain /ask does.
+retriever = HybridRetriever(top_k=max(settings.retrieval_top_k, 15), use_pinecone=settings.deployment_env == "production")
 reranker = CrossEncoderReranker(use_cohere=bool(settings.cohere_api_key))
 generator = ClaudeGenerator()
+agent = build_agent(
+    retriever,
+    reranker,
+    rerank_top_k=settings.rerank_top_k,
+    leads_path=settings.corpus_path / "job-hunter-leads.json",
+)
 pipeline_state = new_pipeline_state()
 
 app = FastAPI(title="RAG System", version="0.1.0")
@@ -43,6 +51,11 @@ class QueryResponse(BaseModel):
     answer: str
     sources: List[str]
     confidence: str
+
+class ChatResponse(BaseModel):
+    answer: str
+    sources: List[str]
+    intent: str
 
 def bootstrap_corpus() -> None:
     """Load, chunk, and index the local corpus for retrieval."""
@@ -76,6 +89,24 @@ async def ask(request: QueryRequest):
             sources=response["sources"],
             confidence=response["confidence"]
         )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/chat", response_model=ChatResponse)
+async def chat(request: QueryRequest):
+    """Agentic endpoint: classifies intent (answer/rank/draft) and reasons accordingly."""
+    try:
+        if not pipeline_state["ready"]:
+            bootstrap_corpus()
+
+        result = agent.invoke(
+            {"query": request.query, "intent": "", "retrieved": [], "answer": "", "sources": []}
+        )
+        return ChatResponse(answer=result["answer"], sources=result["sources"], intent=result["intent"])
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except RuntimeError as e:

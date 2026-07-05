@@ -8,6 +8,41 @@ from urllib import error, request
 from config.settings import settings
 
 
+def call_claude(system_prompt: str, user_message: str, model: str = "claude-sonnet-4-6", max_tokens: int = 700) -> str:
+    """Minimal, dependency-free call to the Anthropic Messages API. Returns the text response."""
+    api_key = settings.anthropic_api_key or os.getenv("ANTHROPIC_API_KEY")
+    if not api_key:
+        raise RuntimeError("ANTHROPIC_API_KEY is required to call Claude.")
+
+    payload = {
+        "model": model,
+        "max_tokens": max_tokens,
+        "temperature": 0,
+        "system": system_prompt,
+        "messages": [{"role": "user", "content": user_message}],
+    }
+    http_request = request.Request(
+        "https://api.anthropic.com/v1/messages",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "x-api-key": api_key,
+            "anthropic-version": "2023-06-01",
+            "content-type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with request.urlopen(http_request, timeout=60) as response:
+            body = json.loads(response.read().decode("utf-8"))
+    except error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Anthropic API request failed: {detail}") from exc
+
+    return "".join(
+        item.get("text", "") for item in body.get("content", []) if item.get("type") == "text"
+    ).strip()
+
+
 class ClaudeGenerator:
     """Generate grounded answers with inline citations."""
 
@@ -36,45 +71,12 @@ IMPORTANT RULES:
             for document in context
         )
 
-        payload = {
-            "model": self.model,
-            "max_tokens": self.max_tokens,
-            "temperature": 0,
-            "system": self.system_prompt,
-            "messages": [
-                {
-                    "role": "user",
-                    "content": (
-                        f"Context:\n{context_text}\n\n"
-                        f"Question: {query}\n\n"
-                        "Answer:"
-                    ),
-                }
-            ],
-        }
-
-        http_request = request.Request(
-            "https://api.anthropic.com/v1/messages",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={
-                "x-api-key": self.api_key,
-                "anthropic-version": "2023-06-01",
-                "content-type": "application/json",
-            },
-            method="POST",
+        answer = call_claude(
+            system_prompt=self.system_prompt,
+            user_message=f"Context:\n{context_text}\n\nQuestion: {query}\n\nAnswer:",
+            model=self.model,
+            max_tokens=self.max_tokens,
         )
-        try:
-            with request.urlopen(http_request, timeout=60) as response:
-                body = json.loads(response.read().decode("utf-8"))
-        except error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")
-            raise RuntimeError(f"Anthropic API request failed: {detail}") from exc
-
-        answer = "".join(
-            item.get("text", "")
-            for item in body.get("content", [])
-            if item.get("type") == "text"
-        ).strip()
 
         return {
             "answer": answer,
