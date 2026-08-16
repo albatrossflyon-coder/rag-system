@@ -22,7 +22,7 @@ mcp = FastMCP("rag-system")
 
 _loader = CorpusLoader(corpus_path=settings.corpus_path)
 _chunker = SemanticChunker(chunk_size=settings.chunk_max_tokens, overlap=settings.chunk_overlap)
-_retriever = HybridRetriever(top_k=max(settings.retrieval_top_k, 15))
+_retriever = HybridRetriever(top_k=max(settings.retrieval_top_k, 15), collection_name="personal_corpus")
 _reranker = CrossEncoderReranker(use_cohere=bool(settings.cohere_api_key))
 bootstrap_corpus(_loader, _chunker, _retriever, settings.corpus_path)
 _agent = build_agent(
