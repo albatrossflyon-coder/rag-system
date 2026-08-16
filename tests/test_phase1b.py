@@ -45,6 +45,15 @@ class Phase1BPipelineTests(unittest.TestCase):
         self.assertGreater(len(reranked), 0)
         self.assertEqual(reranked[0]["source"], "superintendent-mcp.md")
 
+    def test_low_authority_source_is_discounted(self):
+        self.assertLess(self.retriever._authority_multiplier("job-listings-index.md"), 1.0)
+        self.assertEqual(self.retriever._authority_multiplier("mcp-protocol.md"), 1.0)
+
+    def test_retrieve_hybrid_top_k_override_widens_window(self):
+        default_results = self.retriever.retrieve_hybrid("job search")
+        wider_results = self.retriever.retrieve_hybrid("job search", top_k=self.retriever.top_k * 2)
+        self.assertGreaterEqual(len(wider_results), len(default_results))
+
 
 if __name__ == "__main__":
     unittest.main()

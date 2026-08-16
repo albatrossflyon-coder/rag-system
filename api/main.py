@@ -76,6 +76,7 @@ class QueryResponse(BaseModel):
     sources: List[str]
     confidence: str
     citation_check: CitationCheck
+    retrieval_retried: bool = False
 
 class ChatResponse(BaseModel):
     answer: str
@@ -89,19 +90,43 @@ async def startup_event():
     bootstrap_local_corpus(demo.loader, demo.chunker, demo.retriever, settings.demo_corpus_path, demo.pipeline_state)
 
 
-def _ask(stack, query: str, top_k: Optional[int]) -> QueryResponse:
-    if not stack.pipeline_state["ready"]:
-        raise HTTPException(status_code=503, detail="Corpus not yet indexed.")
-    results = stack.retriever.retrieve_hybrid(query)
-    reranked = stack.reranker.rerank(query, results, top_k=top_k or settings.rerank_top_k)
+def _generate_and_check(stack, query: str, reranked: list):
     response = stack.generator.generate(query, reranked)
     citation_check = verify_citations(response["answer"], reranked)
     confidence = assess_confidence(response["answer"], reranked, citation_check)
+    return response, citation_check, confidence
+
+
+def _ask(stack, query: str, top_k: Optional[int]) -> QueryResponse:
+    if not stack.pipeline_state["ready"]:
+        raise HTTPException(status_code=503, detail="Corpus not yet indexed.")
+
+    effective_top_k = top_k or settings.rerank_top_k
+    results = stack.retriever.retrieve_hybrid(query)
+    reranked = stack.reranker.rerank(query, results, top_k=effective_top_k)
+    response, citation_check, confidence = _generate_and_check(stack, query, reranked)
+
+    # Sufficiency retry: the first pass found the evidence lacking, so widen the
+    # retrieval window once (not a query rewrite -- no second LLM call needed for
+    # this) and try again. `retried` reports whether a retry was ATTEMPTED, not
+    # whether it succeeded -- the final `confidence` field already tells the
+    # caller that. A silently-attempted-but-failed retry would be exactly the
+    # kind of hidden behavior this whole project is trying not to have.
+    retried = False
+    if confidence == "insufficient_evidence":
+        retried = True
+        wider_results = stack.retriever.retrieve_hybrid(query, top_k=stack.retriever.top_k * 3)
+        wider_reranked = stack.reranker.rerank(query, wider_results, top_k=effective_top_k * 2)
+        wider_response, wider_citation_check, wider_confidence = _generate_and_check(stack, query, wider_reranked)
+        if wider_confidence != "insufficient_evidence":
+            response, citation_check, confidence = wider_response, wider_citation_check, wider_confidence
+
     return QueryResponse(
         answer=response["answer"],
         sources=response["sources"],
         confidence=confidence,
         citation_check=citation_check,
+        retrieval_retried=retried,
     )
 
 

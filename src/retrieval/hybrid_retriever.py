@@ -1,8 +1,9 @@
 """Hybrid retrieval: BM25 lexical scoring + real local semantic vector search, fused with RRF.
 
-Also applies a recency boost (fresher documents rank slightly higher) and
-collapses near-duplicate chunks (same fact appearing in two source docs)
-before the final top_k cut.
+Also applies a recency boost (fresher documents rank slightly higher), a
+source-authority weight (a self-documented "wishlist, not real data" file
+ranks below primary sources), and collapses near-duplicate chunks (same
+fact appearing in two source docs) before the final top_k cut.
 """
 
 import math
@@ -18,6 +19,15 @@ TOKEN_RE = re.compile(r"[A-Za-z0-9_]+")
 RECENCY_HALF_LIFE_DAYS = 90.0
 RECENCY_MAX_BOOST = 0.2  # newest docs get up to +20% score; old docs get no penalty, just no boost
 DEDUP_SIMILARITY_THRESHOLD = 0.95
+
+# ponytail: a hand-curated authority list for this specific, small corpus --
+# not a general per-document authority field (frontmatter, ingestion-time
+# tag). Add real per-document tagging before this scales past a corpus small
+# enough to eyeball by hand. Each entry is self-documented in its own content
+# as lower-trust: job-listings-index.md's own text says "strategy reference
+# only... not real postings."
+LOW_AUTHORITY_SOURCES = {"job-listings-index.md"}
+AUTHORITY_DISCOUNT = 0.85
 
 
 class HybridRetriever:
@@ -84,6 +94,10 @@ class HybridRetriever:
         age_days = max((time.time() - modified_at) / 86400.0, 0.0)
         return 1.0 + RECENCY_MAX_BOOST * math.exp(-age_days / RECENCY_HALF_LIFE_DAYS)
 
+    @staticmethod
+    def _authority_multiplier(source: str) -> float:
+        return AUTHORITY_DISCOUNT if source in LOW_AUTHORITY_SOURCES else 1.0
+
     def _dedup(self, ranked_indices: List[int]) -> List[int]:
         """Drop near-duplicate chunks (kept in descending score order), keeping the first (highest-scored) copy."""
         kept: List[int] = []
@@ -96,32 +110,40 @@ class HybridRetriever:
             kept_embeddings.append(embedding)
         return kept
 
-    def retrieve_hybrid(self, query: str) -> List[Dict[str, Any]]:
-        """Retrieve with BM25 sparse scoring + real semantic vector search + RRF, recency-weighted and deduped."""
+    def retrieve_hybrid(self, query: str, top_k: Optional[int] = None) -> List[Dict[str, Any]]:
+        """Retrieve with BM25 sparse scoring + real semantic vector search + RRF, weighted and deduped.
+
+        `top_k` overrides the instance default for this call only -- used by
+        the sufficiency-retry path to widen the window on a single retry
+        without mutating retriever state other callers share.
+        """
         if not self.documents:
             raise RuntimeError("Retriever has not been indexed yet. Load and index the corpus first.")
         if not query or not query.strip():
             raise ValueError("Query cannot be empty.")
 
+        effective_top_k = top_k or self.top_k
         query_terms = self._tokenize(query)
         sparse_scores = [self._bm25_score(query_terms, index) for index in range(len(self.documents))]
         sparse_ranking = sorted(range(len(self.documents)), key=lambda index: sparse_scores[index], reverse=True)
         dense_ranking = self.vector_store.rank_all(query)
 
         rrf_scores: Dict[int, float] = {}
-        window = max(self.top_k * 3, len(self.documents))
+        window = max(effective_top_k * 3, len(self.documents))
         for rank, index in enumerate(sparse_ranking[:window]):
             rrf_scores[index] = rrf_scores.get(index, 0.0) + 1 / (rank + 60)
         for rank, index in enumerate(dense_ranking[:window]):
             rrf_scores[index] = rrf_scores.get(index, 0.0) + 1 / (rank + 60)
 
         for index in rrf_scores:
-            modified_at = self.documents[index].get("metadata", {}).get("modified_at")
+            document = self.documents[index]
+            modified_at = document.get("metadata", {}).get("modified_at")
             rrf_scores[index] *= self._recency_multiplier(modified_at)
+            rrf_scores[index] *= self._authority_multiplier(document.get("source", ""))
 
         fused_ranking = sorted(rrf_scores, key=lambda index: rrf_scores[index], reverse=True)
         deduped_ranking = self._dedup(fused_ranking)
-        final_indices = deduped_ranking[: self.top_k]
+        final_indices = deduped_ranking[:effective_top_k]
 
         results: List[Dict[str, Any]] = []
         for index in final_indices:
