@@ -1,0 +1,81 @@
+"""Post-generation citation verification: does every [Source: X] citation actually check out?
+
+Two checks per citation, both real and cheap (no second LLM call):
+1. Existence -- was X actually one of the retrieved sources, or did the model invent a filename?
+2. Support  -- does the cited chunk's content actually semantically back the claim text that
+   precedes the citation? (embedding cosine similarity)
+
+ponytail: similarity-based support is a proxy for entailment, not a real NLI model -- it flags
+likely-unsupported claims for review, it doesn't formally prove support. Upgrade path if this
+ever needs to be airtight: a real cross-encoder entailment model instead of cosine similarity.
+"""
+
+import re
+from typing import Any, Dict, List
+
+from src.retrieval.vector_store import cosine_similarity, get_shared_embedding_model
+
+CITATION_RE = re.compile(r"\[Source:\s*([^\]]+)\]")
+SUPPORT_THRESHOLD = 0.55
+
+
+def _split_claims(answer: str) -> List[tuple]:
+    """Split the answer into (claim_text, cited_source) pairs, one per [Source: ...] marker."""
+    claims = []
+    last_end = 0
+    for match in CITATION_RE.finditer(answer):
+        claim_text = answer[last_end:match.start()].strip()
+        claims.append((claim_text, match.group(1).strip()))
+        last_end = match.end()
+    return claims
+
+
+def verify_citations(answer: str, context: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Check every citation in `answer` against the actual retrieved `context`.
+
+    Returns {checked, supported, flagged, citations} -- citations is the full
+    per-claim breakdown, flagged is just the ones that failed either check.
+    """
+    claims = _split_claims(answer)
+    if not claims:
+        return {"checked": 0, "supported": 0, "flagged": [], "citations": []}
+
+    chunks_by_source: Dict[str, List[str]] = {}
+    for document in context:
+        chunks_by_source.setdefault(document.get("source", "unknown"), []).append(document["content"])
+
+    model = get_shared_embedding_model()
+    claim_texts = [claim for claim, _ in claims if claim]
+    claim_embeddings = iter(list(model.embed(claim_texts))) if claim_texts else iter([])
+
+    citations: List[Dict[str, Any]] = []
+    flagged: List[Dict[str, Any]] = []
+
+    for claim, source in claims:
+        exists = source in chunks_by_source
+        result: Dict[str, Any] = {"claim": claim, "source": source, "exists": exists}
+
+        if not exists:
+            result["supported"] = False
+            result["similarity"] = 0.0
+        elif not claim:
+            # A citation with no preceding claim text (e.g. a trailing marker) has nothing to verify.
+            result["supported"] = True
+            result["similarity"] = None
+        else:
+            claim_embedding = next(claim_embeddings).tolist()
+            chunk_embeddings = list(model.embed(chunks_by_source[source]))
+            similarity = max(cosine_similarity(claim_embedding, chunk.tolist()) for chunk in chunk_embeddings)
+            result["similarity"] = round(similarity, 3)
+            result["supported"] = similarity >= SUPPORT_THRESHOLD
+
+        citations.append(result)
+        if not result["supported"]:
+            flagged.append(result)
+
+    return {
+        "checked": len(citations),
+        "supported": sum(1 for c in citations if c["supported"]),
+        "flagged": flagged,
+        "citations": citations,
+    }

@@ -11,6 +11,7 @@ build/
 venv/
 *.log
 data/vectors/
+data/.chroma_cache/
 data/corpus/*.pdf
 notebooks/.ipynb_checkpoints/
 .pytest_cache/

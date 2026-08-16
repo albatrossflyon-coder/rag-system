@@ -9,28 +9,40 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
-from src.ingestion import CorpusLoader, SemanticChunker
-from src.pipeline import bootstrap_corpus as bootstrap_local_corpus, new_pipeline_state
-from src.retrieval import HybridRetriever
-from src.reranking import CrossEncoderReranker
-from src.generation import ClaudeGenerator
+from src.pipeline import build_rag_stack, bootstrap_corpus as bootstrap_local_corpus
 from src.agent.graph import build_agent
+from src.verification import verify_citations, assess_confidence
 from config.settings import settings
 
-# Initialize components
-loader = CorpusLoader(corpus_path=settings.corpus_path)
-chunker = SemanticChunker(chunk_size=settings.chunk_max_tokens, overlap=settings.chunk_overlap)
-# Agent (rank/draft) paths need a wider candidate pool than plain /ask does.
-retriever = HybridRetriever(top_k=max(settings.retrieval_top_k, 15), use_pinecone=settings.deployment_env == "production")
-reranker = CrossEncoderReranker(use_cohere=bool(settings.cohere_api_key))
-generator = ClaudeGenerator()
+# Personal stack: Chris's real corpus (data/corpus/) -- /ask and /chat.
+personal = build_rag_stack(
+    corpus_path=settings.corpus_path,
+    top_k=max(settings.retrieval_top_k, 15),  # agent (rank/draft) needs a wider candidate pool than plain /ask
+    rerank_top_k=settings.rerank_top_k,
+    chunk_size=settings.chunk_max_tokens,
+    chunk_overlap=settings.chunk_overlap,
+    collection_name="personal_corpus",
+    use_cohere=bool(settings.cohere_api_key),
+    use_pinecone=settings.deployment_env == "production",
+)
 agent = build_agent(
-    retriever,
-    reranker,
+    personal.retriever,
+    personal.reranker,
     rerank_top_k=settings.rerank_top_k,
     leads_path=settings.corpus_path / "job-hunter-leads.json",
 )
-pipeline_state = new_pipeline_state()
+
+# Demo stack: real public job postings only (data/corpus-demo/), completely separate
+# in-memory state from `personal` above -- /demo/ask can never see personal data.
+demo = build_rag_stack(
+    corpus_path=settings.demo_corpus_path,
+    top_k=settings.retrieval_top_k,
+    rerank_top_k=settings.rerank_top_k,
+    chunk_size=settings.chunk_max_tokens,
+    chunk_overlap=settings.chunk_overlap,
+    collection_name="demo_corpus",
+    use_cohere=bool(settings.cohere_api_key),
+)
 
 app = FastAPI(title="RAG System", version="0.1.0")
 
@@ -47,48 +59,57 @@ class QueryRequest(BaseModel):
     query: str
     top_k: Optional[int] = None
 
+class CitationRecord(BaseModel):
+    claim: str
+    source: str
+    exists: bool
+    supported: bool
+    similarity: Optional[float] = None
+
+class CitationCheck(BaseModel):
+    checked: int
+    supported: int
+    citations: List[CitationRecord]
+
 class QueryResponse(BaseModel):
     answer: str
     sources: List[str]
     confidence: str
+    citation_check: CitationCheck
 
 class ChatResponse(BaseModel):
     answer: str
     sources: List[str]
     intent: str
 
-def bootstrap_corpus() -> None:
-    """Load, chunk, and index the local corpus for retrieval."""
-    bootstrap_local_corpus(loader, chunker, retriever, settings.corpus_path, pipeline_state)
-
 
 @app.on_event("startup")
 async def startup_event():
-    bootstrap_corpus()
+    bootstrap_local_corpus(personal.loader, personal.chunker, personal.retriever, settings.corpus_path, personal.pipeline_state)
+    bootstrap_local_corpus(demo.loader, demo.chunker, demo.retriever, settings.demo_corpus_path, demo.pipeline_state)
+
+
+def _ask(stack, query: str, top_k: Optional[int]) -> QueryResponse:
+    if not stack.pipeline_state["ready"]:
+        raise HTTPException(status_code=503, detail="Corpus not yet indexed.")
+    results = stack.retriever.retrieve_hybrid(query)
+    reranked = stack.reranker.rerank(query, results, top_k=top_k or settings.rerank_top_k)
+    response = stack.generator.generate(query, reranked)
+    citation_check = verify_citations(response["answer"], reranked)
+    confidence = assess_confidence(response["answer"], reranked, citation_check)
+    return QueryResponse(
+        answer=response["answer"],
+        sources=response["sources"],
+        confidence=confidence,
+        citation_check=citation_check,
+    )
 
 
 @app.post("/ask", response_model=QueryResponse)
 async def ask(request: QueryRequest):
-    """Ask a question; return grounded answer + sources."""
+    """Ask a question against Chris's real corpus; return grounded answer + sources."""
     try:
-        if not pipeline_state["ready"]:
-            bootstrap_corpus()
-
-        # Retrieve
-        results = retriever.retrieve_hybrid(request.query)
-
-        # Rerank
-        rerank_limit = request.top_k or settings.rerank_top_k
-        reranked = reranker.rerank(request.query, results, top_k=rerank_limit)
-
-        # Generate
-        response = generator.generate(request.query, reranked)
-
-        return QueryResponse(
-            answer=response["answer"],
-            sources=response["sources"],
-            confidence=response["confidence"]
-        )
+        return _ask(personal, request.query, request.top_k)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except RuntimeError as e:
@@ -96,12 +117,26 @@ async def ask(request: QueryRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+
+@app.post("/demo/ask", response_model=QueryResponse)
+async def demo_ask(request: QueryRequest):
+    """Public demo endpoint: same RAG pipeline, but only ever sees real public job postings, never personal data."""
+    try:
+        return _ask(demo, request.query, request.top_k)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @app.post("/chat", response_model=ChatResponse)
 async def chat(request: QueryRequest):
     """Agentic endpoint: classifies intent (answer/rank/draft) and reasons accordingly."""
     try:
-        if not pipeline_state["ready"]:
-            bootstrap_corpus()
+        if not personal.pipeline_state["ready"]:
+            raise HTTPException(status_code=503, detail="Corpus not yet indexed.")
 
         result = agent.invoke(
             {"query": request.query, "intent": "", "retrieved": [], "answer": "", "sources": []}
@@ -118,11 +153,24 @@ async def chat(request: QueryRequest):
 async def health():
     """Health check."""
     return {
-        "status": "ok" if pipeline_state["ready"] else "initializing",
-        "documents": pipeline_state["documents"],
-        "chunks": pipeline_state["chunks"],
-        "sources": pipeline_state["sources"],
+        "status": "ok" if personal.pipeline_state["ready"] and demo.pipeline_state["ready"] else "initializing",
+        "personal": {
+            "documents": personal.pipeline_state["documents"],
+            "chunks": personal.pipeline_state["chunks"],
+        },
+        "demo": {
+            "documents": demo.pipeline_state["documents"],
+            "chunks": demo.pipeline_state["chunks"],
+        },
     }
+
+@app.get("/eval/run")
+async def eval_run():
+    """Run the deterministic benchmark against the personal corpus and return real, measured metrics."""
+    if not personal.pipeline_state["ready"]:
+        raise HTTPException(status_code=503, detail="Corpus not yet indexed.")
+    from eval_benchmark import run_benchmark
+    return run_benchmark(personal)
 
 @app.get("/metrics")
 async def metrics():
@@ -131,8 +179,8 @@ async def metrics():
         "faithfulness_threshold": settings.eval_threshold_faithfulness,
         "relevance_threshold": settings.eval_threshold_relevance,
         "deployment_env": settings.deployment_env,
-        "documents": pipeline_state["documents"],
-        "chunks": pipeline_state["chunks"],
+        "documents": personal.pipeline_state["documents"],
+        "chunks": personal.pipeline_state["chunks"],
     }
 
 if __name__ == "__main__":

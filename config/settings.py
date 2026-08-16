@@ -14,6 +14,8 @@ if BaseSettings is not None:
     class Settings(BaseSettings):
         # API Keys
         anthropic_api_key: Optional[str] = None
+        anthropic_base_url: Optional[str] = None
+        anthropic_model: str = "claude-sonnet-4-6"
         pinecone_api_key: Optional[str] = None
         cohere_api_key: Optional[str] = None
 
@@ -28,6 +30,7 @@ if BaseSettings is not None:
 
         # Corpus
         corpus_path: Path = BASE_DIR / "data" / "corpus"
+        demo_corpus_path: Path = BASE_DIR / "data" / "corpus-demo"
 
         # Evaluation Thresholds
         eval_threshold_faithfulness: float = 0.75
@@ -35,8 +38,8 @@ if BaseSettings is not None:
         eval_batch_size: int = 10
 
         # Retrieval Config
-        retrieval_top_k: int = 5
-        rerank_top_k: int = 3
+        retrieval_top_k: int = 10
+        rerank_top_k: int = 5
 
         # Chunking Config
         chunk_max_tokens: int = 1024
@@ -71,6 +74,8 @@ else:
                 return cast(raw) if cast else raw
 
             self.anthropic_api_key: Optional[str] = get_value("ANTHROPIC_API_KEY", None)
+            self.anthropic_base_url: Optional[str] = get_value("ANTHROPIC_BASE_URL", None)
+            self.anthropic_model: str = get_value("ANTHROPIC_MODEL", "claude-sonnet-4-6")
             self.pinecone_api_key: Optional[str] = get_value("PINECONE_API_KEY", None)
             self.cohere_api_key: Optional[str] = get_value("COHERE_API_KEY", None)
 
@@ -82,13 +87,14 @@ else:
             self.api_port: int = get_value("API_PORT", 8000, int)
 
             self.corpus_path: Path = Path(get_value("CORPUS_PATH", str(BASE_DIR / "data" / "corpus"))).resolve()
+            self.demo_corpus_path: Path = Path(get_value("DEMO_CORPUS_PATH", str(BASE_DIR / "data" / "corpus-demo"))).resolve()
 
             self.eval_threshold_faithfulness: float = get_value("EVAL_THRESHOLD_FAITHFULNESS", 0.75, float)
             self.eval_threshold_relevance: float = get_value("EVAL_THRESHOLD_RELEVANCE", 0.80, float)
             self.eval_batch_size: int = get_value("RAGAS_BATCH_SIZE", 10, int)
 
-            self.retrieval_top_k: int = get_value("RETRIEVAL_TOP_K", 5, int)
-            self.rerank_top_k: int = get_value("RERANK_TOP_K", 3, int)
+            self.retrieval_top_k: int = get_value("RETRIEVAL_TOP_K", 10, int)
+            self.rerank_top_k: int = get_value("RERANK_TOP_K", 5, int)
             self.chunk_max_tokens: int = get_value("CHUNK_MAX_TOKENS", 1024, int)
             self.chunk_overlap: int = get_value("CHUNK_OVERLAP", 100, int)
 

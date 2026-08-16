@@ -1,0 +1,98 @@
+"""Local semantic vector store: fastembed embeddings persisted in an embedded Chroma collection.
+
+Fully local — no API key, no network calls after the embedding model's one-time
+download, nothing leaves the machine. Chroma runs in-process (like SQLite), no
+server to stand up. Persisted to disk so a process restart on an unchanged
+corpus doesn't have to re-embed everything from scratch.
+"""
+
+import hashlib
+import math
+from pathlib import Path
+from typing import List, Optional
+
+import chromadb
+from fastembed import TextEmbedding
+
+_MODEL_NAME = "BAAI/bge-small-en-v1.5"
+_DEFAULT_PERSIST_DIR = Path(__file__).resolve().parents[2] / "data" / ".chroma_cache"
+
+_shared_model: Optional[TextEmbedding] = None
+
+
+def get_shared_embedding_model() -> TextEmbedding:
+    """Return a process-wide fastembed model instance so callers don't each load their own ONNX session."""
+    global _shared_model
+    if _shared_model is None:
+        _shared_model = TextEmbedding(model_name=_MODEL_NAME)
+    return _shared_model
+
+
+def cosine_similarity(left: List[float], right: List[float]) -> float:
+    """Shared by the retriever, reranker, and citation checker -- all three compare embedding vectors."""
+    dot = sum(a * b for a, b in zip(left, right))
+    norm_left = math.sqrt(sum(a * a for a in left))
+    norm_right = math.sqrt(sum(b * b for b in right))
+    if norm_left == 0 or norm_right == 0:
+        return 0.0
+    return dot / (norm_left * norm_right)
+
+
+class VectorStore:
+    """Embed and index documents locally; query returns doc indices ranked by semantic similarity."""
+
+    def __init__(self, collection_name: str = "rag_corpus", persist_dir: Optional[Path] = None):
+        self._model = get_shared_embedding_model()
+        self._client = chromadb.PersistentClient(path=str(persist_dir or _DEFAULT_PERSIST_DIR))
+        self._collection = self._client.get_or_create_collection(collection_name)
+        self._embeddings: List[List[float]] = []
+
+    @staticmethod
+    def _content_hash(texts: List[str]) -> str:
+        return hashlib.sha256("\n\x00\n".join(texts).encode("utf-8")).hexdigest()
+
+    def index(self, texts: List[str]) -> None:
+        """Embed and index documents. Positional index is used as the id.
+
+        Skips re-embedding when the corpus content is unchanged from the last
+        persisted run (same document count + same content hash) -- a process
+        restart on an unchanged corpus loads from disk instead of paying full
+        CPU embedding cost again. ponytail: hash-based cache invalidation, not
+        per-document diffing -- any content change re-embeds the whole corpus,
+        which is fine at this corpus size but would need real incremental
+        indexing before this scales to a much larger one.
+        """
+        if not texts:
+            self._embeddings = []
+            return
+
+        content_hash = self._content_hash(texts)
+        existing = self._collection.get(include=["metadatas"], limit=1)
+        cached_hash = existing["metadatas"][0].get("corpus_hash") if existing["metadatas"] else None
+
+        if cached_hash == content_hash and self._collection.count() == len(texts):
+            cached = self._collection.get(include=["embeddings"], ids=[str(i) for i in range(len(texts))])
+            self._embeddings = [list(vector) for vector in cached["embeddings"]]
+            return
+
+        if self._collection.count() > 0:
+            self._collection.delete(ids=[str(i) for i in range(self._collection.count())])
+
+        self._embeddings = [vector.tolist() for vector in self._model.embed(texts)]
+        self._collection.add(
+            ids=[str(i) for i in range(len(texts))],
+            embeddings=self._embeddings,
+            documents=texts,
+            metadatas=[{"corpus_hash": content_hash} for _ in texts],
+        )
+
+    def rank_all(self, query: str) -> List[int]:
+        """Return every indexed document's index, ordered by semantic similarity to the query."""
+        if not self._embeddings:
+            return []
+        query_embedding = list(self._model.embed([query]))[0].tolist()
+        result = self._collection.query(query_embeddings=[query_embedding], n_results=len(self._embeddings))
+        return [int(doc_id) for doc_id in result["ids"][0]]
+
+    def get_embedding(self, index: int) -> List[float]:
+        return self._embeddings[index]

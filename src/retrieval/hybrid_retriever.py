@@ -1,27 +1,39 @@
-"""Hybrid retrieval: lexical BM25-style scoring + local vector similarity with RRF."""
+"""Hybrid retrieval: BM25 lexical scoring + real local semantic vector search, fused with RRF.
+
+Also applies a recency boost (fresher documents rank slightly higher) and
+collapses near-duplicate chunks (same fact appearing in two source docs)
+before the final top_k cut.
+"""
 
 import math
 import re
+import time
 from collections import Counter
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
+
+from .vector_store import VectorStore, cosine_similarity
 
 TOKEN_RE = re.compile(r"[A-Za-z0-9_]+")
 
+RECENCY_HALF_LIFE_DAYS = 90.0
+RECENCY_MAX_BOOST = 0.2  # newest docs get up to +20% score; old docs get no penalty, just no boost
+DEDUP_SIMILARITY_THRESHOLD = 0.95
+
 
 class HybridRetriever:
-    """Combine lexical BM25-style retrieval with local TF-IDF vector similarity."""
+    """Combine BM25 lexical retrieval with real semantic (embedding) search."""
 
-    def __init__(self, top_k: int = 5, use_pinecone: bool = False):
+    def __init__(self, top_k: int = 5, use_pinecone: bool = False, collection_name: str = "rag_corpus"):
         self.top_k = top_k
         self.use_pinecone = use_pinecone
         self.documents: List[Dict[str, Any]] = []
         self.doc_term_counts: List[Counter[str]] = []
         self.doc_lengths: List[int] = []
         self.term_idf: Dict[str, float] = {}
-        self.document_vectors: List[Dict[str, float]] = []
         self.avg_doc_length = 0.0
         self.k1 = 1.5
         self.b = 0.75
+        self.vector_store = VectorStore(collection_name=collection_name)
 
     @staticmethod
     def _tokenize(text: str) -> List[str]:
@@ -49,28 +61,7 @@ class HybridRetriever:
             for term, freq in doc_freqs.items()
         }
 
-        self.document_vectors = [self._tfidf_vector(term_counts) for term_counts in self.doc_term_counts]
-
-    def _tfidf_vector(self, term_counts: Counter[str]) -> Dict[str, float]:
-        vector: Dict[str, float] = {}
-        total_terms = sum(term_counts.values()) or 1
-
-        for term, count in term_counts.items():
-            idf = self.term_idf.get(term)
-            if idf is None:
-                continue
-            vector[term] = (count / total_terms) * idf
-
-        norm = math.sqrt(sum(weight * weight for weight in vector.values()))
-        if norm == 0:
-            return vector
-        return {term: weight / norm for term, weight in vector.items()}
-
-    @staticmethod
-    def _cosine_similarity(left: Dict[str, float], right: Dict[str, float]) -> float:
-        if not left or not right:
-            return 0.0
-        return sum(weight * right.get(term, 0.0) for term, weight in left.items())
+        self.vector_store.index([doc["content"] for doc in self.documents])
 
     def _bm25_score(self, query_terms: List[str], doc_index: int) -> float:
         term_counts = self.doc_term_counts[doc_index]
@@ -87,36 +78,55 @@ class HybridRetriever:
 
         return score
 
+    def _recency_multiplier(self, modified_at: Optional[float]) -> float:
+        if not modified_at:
+            return 1.0
+        age_days = max((time.time() - modified_at) / 86400.0, 0.0)
+        return 1.0 + RECENCY_MAX_BOOST * math.exp(-age_days / RECENCY_HALF_LIFE_DAYS)
+
+    def _dedup(self, ranked_indices: List[int]) -> List[int]:
+        """Drop near-duplicate chunks (kept in descending score order), keeping the first (highest-scored) copy."""
+        kept: List[int] = []
+        kept_embeddings: List[List[float]] = []
+        for index in ranked_indices:
+            embedding = self.vector_store.get_embedding(index)
+            if any(cosine_similarity(embedding, other) >= DEDUP_SIMILARITY_THRESHOLD for other in kept_embeddings):
+                continue
+            kept.append(index)
+            kept_embeddings.append(embedding)
+        return kept
+
     def retrieve_hybrid(self, query: str) -> List[Dict[str, Any]]:
-        """Retrieve with BM25-style sparse scoring + TF-IDF cosine similarity + RRF."""
+        """Retrieve with BM25 sparse scoring + real semantic vector search + RRF, recency-weighted and deduped."""
         if not self.documents:
             raise RuntimeError("Retriever has not been indexed yet. Load and index the corpus first.")
         if not query or not query.strip():
             raise ValueError("Query cannot be empty.")
 
         query_terms = self._tokenize(query)
-        query_vector = self._tfidf_vector(Counter(query_terms))
-
         sparse_scores = [self._bm25_score(query_terms, index) for index in range(len(self.documents))]
-        dense_scores = [self._cosine_similarity(doc_vector, query_vector) for doc_vector in self.document_vectors]
-
         sparse_ranking = sorted(range(len(self.documents)), key=lambda index: sparse_scores[index], reverse=True)
-        dense_ranking = sorted(range(len(self.documents)), key=lambda index: dense_scores[index], reverse=True)
+        dense_ranking = self.vector_store.rank_all(query)
 
         rrf_scores: Dict[int, float] = {}
-        window = max(self.top_k * 2, len(self.documents))
+        window = max(self.top_k * 3, len(self.documents))
         for rank, index in enumerate(sparse_ranking[:window]):
             rrf_scores[index] = rrf_scores.get(index, 0.0) + 1 / (rank + 60)
         for rank, index in enumerate(dense_ranking[:window]):
             rrf_scores[index] = rrf_scores.get(index, 0.0) + 1 / (rank + 60)
 
-        fused_indices = sorted(rrf_scores, key=lambda index: rrf_scores[index], reverse=True)[: self.top_k]
+        for index in rrf_scores:
+            modified_at = self.documents[index].get("metadata", {}).get("modified_at")
+            rrf_scores[index] *= self._recency_multiplier(modified_at)
+
+        fused_ranking = sorted(rrf_scores, key=lambda index: rrf_scores[index], reverse=True)
+        deduped_ranking = self._dedup(fused_ranking)
+        final_indices = deduped_ranking[: self.top_k]
 
         results: List[Dict[str, Any]] = []
-        for index in fused_indices:
+        for index in final_indices:
             result = dict(self.documents[index])
             result["sparse_score"] = sparse_scores[index]
-            result["dense_score"] = dense_scores[index]
             result["fusion_score"] = rrf_scores[index]
             results.append(result)
 

@@ -1,7 +1,6 @@
-"""Rerank retrieved documents using Cohere when available or a local relevance heuristic."""
+"""Rerank retrieved documents using Cohere when available, else local semantic embedding similarity."""
 
 import os
-import re
 from typing import Any, Dict, List
 
 try:
@@ -9,7 +8,7 @@ try:
 except ImportError:  # pragma: no cover - depends on optional package
     cohere = None
 
-TOKEN_RE = re.compile(r"[A-Za-z0-9_]+")
+from src.retrieval.vector_store import cosine_similarity, get_shared_embedding_model
 
 
 class CrossEncoderReranker:
@@ -18,19 +17,11 @@ class CrossEncoderReranker:
     def __init__(self, use_cohere: bool = True):
         self.use_cohere = use_cohere and cohere is not None
         self.client = cohere.ClientV2(api_key=os.getenv("COHERE_API_KEY")) if self.use_cohere else None
+        self._embedding_model = None if self.use_cohere else get_shared_embedding_model()
 
-    @staticmethod
-    def _tokenize(text: str) -> set[str]:
-        return set(TOKEN_RE.findall(text.lower()))
-
-    def _local_score(self, query: str, document: Dict[str, Any]) -> float:
-        query_terms = self._tokenize(query)
-        document_terms = self._tokenize(document["content"])
-        if not query_terms:
-            return float(document.get("fusion_score", 0.0))
-
-        overlap = len(query_terms & document_terms) / len(query_terms)
-        return (overlap * 0.85) + (float(document.get("fusion_score", 0.0)) * 0.15)
+    def _local_score(self, query_embedding: List[float], document: Dict[str, Any], document_embedding: List[float]) -> float:
+        similarity = cosine_similarity(query_embedding, document_embedding)
+        return (similarity * 0.85) + (float(document.get("fusion_score", 0.0)) * 0.15)
 
     def rerank(self, query: str, documents: List[Dict[str, Any]], top_k: int = 3) -> List[Dict[str, Any]]:
         """Rerank documents by query relevance and keep source metadata intact."""
@@ -53,10 +44,13 @@ class CrossEncoderReranker:
                 reranked.append(document)
             return reranked
 
+        query_embedding = list(self._embedding_model.embed([query]))[0].tolist()
+        document_embeddings = list(self._embedding_model.embed([document["content"] for document in documents]))
+
         reranked = []
-        for document in documents:
+        for document, document_embedding in zip(documents, document_embeddings):
             updated = dict(document)
-            updated["rerank_score"] = self._local_score(query, document)
+            updated["rerank_score"] = self._local_score(query_embedding, document, document_embedding.tolist())
             reranked.append(updated)
 
         reranked.sort(key=lambda document: document["rerank_score"], reverse=True)

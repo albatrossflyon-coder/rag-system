@@ -8,8 +8,8 @@ from urllib import error, request
 from config.settings import settings
 
 
-def call_claude(system_prompt: str, user_message: str, model: str = "claude-sonnet-4-6", max_tokens: int = 700) -> str:
-    """Minimal, dependency-free call to the Anthropic Messages API. Returns the text response."""
+def call_claude(system_prompt: str, user_message: str, model: str = settings.anthropic_model, max_tokens: int = 700) -> str:
+    """Minimal, dependency-free call to an Anthropic Messages API-compatible endpoint. Returns the text response."""
     api_key = settings.anthropic_api_key or os.getenv("ANTHROPIC_API_KEY")
     if not api_key:
         raise RuntimeError("ANTHROPIC_API_KEY is required to call Claude.")
@@ -22,7 +22,7 @@ def call_claude(system_prompt: str, user_message: str, model: str = "claude-sonn
         "messages": [{"role": "user", "content": user_message}],
     }
     http_request = request.Request(
-        "https://api.anthropic.com/v1/messages",
+        settings.anthropic_base_url or "https://api.anthropic.com/v1/messages",
         data=json.dumps(payload).encode("utf-8"),
         headers={
             "x-api-key": api_key,
@@ -46,7 +46,7 @@ def call_claude(system_prompt: str, user_message: str, model: str = "claude-sonn
 class ClaudeGenerator:
     """Generate grounded answers with inline citations."""
 
-    def __init__(self, model: str = "claude-sonnet-4-6", max_tokens: int = 700):
+    def __init__(self, model: str = settings.anthropic_model, max_tokens: int = 1200):
         self.model = model
         self.max_tokens = max_tokens
         self.api_key = settings.anthropic_api_key or os.getenv("ANTHROPIC_API_KEY")

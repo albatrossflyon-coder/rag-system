@@ -80,3 +80,30 @@ Not yet added to Chris's actual Claude Code config — build/verify only this se
 What started as a Phase-1 RAG query tool ("rag-system") is now "AI Job-Hunter Copilot": hybrid retrieval + reranking + Claude generation (Phase 1, verified working) → live job-hunter lead ingestion → LangGraph agent (answer/rank/draft intents) → FastAPI `/ask` + `/chat` → Next.js chat frontend → MCP server. All four layers built and verified end-to-end this session (curl, real browser, real MCP client) — a real bug was caught and fixed at each of the retrieval and agent layers along the way, not just happy-path demos.
 
 **Not yet done**: deployment (still local-only, nothing pushed to Vercel/Fly), MCP config wiring into Claude Code's actual settings, GitHub push of any of this session's work, and the earlier-flagged README accuracy fix (hybrid_retriever is BM25+TF-IDF, not Chroma/dense embeddings as README's stack line claims).
+
+## Session — 2026-08-16 (Acer, TIC 2) — Real hybrid retrieval, vector DB, citation verification, eval benchmark
+
+**Root problem**: the previous "hybrid" retriever's dense leg was TF-IDF cosine similarity dressed up as semantic search — zero real embeddings, despite the README claiming Chroma/dense vectors. Reranking fell back to naive term-overlap when no Cohere key was set. Confirmed live: a paraphrased query with zero literal keyword overlap ("Which dog received workplace recognition?" vs. a doc about "Employee of the Month... golden retriever... Biscuit") retrieved and ranked correctly only after this fix; it failed before.
+
+**Fixed**:
+- Real local semantic embeddings (`fastembed`, ONNX, no torch/API key) + a real vector database (`chromadb`, persistent, embedded) as the actual dense leg of hybrid retrieval — `src/retrieval/vector_store.py` (new).
+- Reranker (`src/reranking/cross_encoder_reranker.py`) now uses real embedding cosine similarity as its local fallback, not term overlap.
+- `CorpusLoader.load_markdown`/`load_json` now recurse into subfolders (`rglob`, was `glob`) and capture `modified_at` per document.
+- Recency weighting (exponential decay boost, capped +20%) and near-duplicate chunk collapsing (cosine >= 0.95) in `HybridRetriever.retrieve_hybrid`.
+- Persistent Chroma storage with a content-hash cache check — a process restart on an unchanged corpus loads instantly instead of re-embedding everything (was ~14 min cold, confirmed via live timing; found and fixed a real crash along the way: Chroma rejects empty `{}` metadata dicts).
+- Two fully isolated RAG stacks (`src/pipeline.py`'s new `build_rag_stack`/`RagStack`) — `personal` (real corpus) and `demo` (real public job postings pulled live from RemoteOK/Remotive's public APIs via `fetch_public_demo_data.py`, new). Live-verified isolation: the same personal-data question answered correctly on `/ask` and correctly returned "I don't have information on this" on `/demo/ask`.
+- New `src/verification/` module: citation existence + embedding-similarity support check per `[Source: X]` claim, and a 3-state confidence model (`high_confidence`/`medium_confidence`/`insufficient_evidence`) derived from real signals (rerank score, source count, citation flags) — no second LLM call.
+- New `eval_benchmark.py` + `/eval/run` endpoint: deterministic 5-question benchmark (no LLM judge dependency) reporting real retrieval-hit-rate, citation-support-rate, confidence distribution, latency.
+- Generation backend routed through CLIProxyAPI's local free-tier model (`nemotron-nano`) since the real Anthropic key is out of credits (`config/settings.py` gained `anthropic_base_url`/`anthropic_model`, `.env` updated, not committed).
+- Ingested 2 real vault notes (`career-ops.md`, `job-hunter.md`) via new `ingest_vault_notes.py`.
+- Bumped `retrieval_top_k`/`rerank_top_k` (5/3 → 10/5) for the larger corpus.
+
+**Step 3 (Scan)**: `vuln-hunter scan_diff` — 19 findings, all dependency-CVEs, **zero semgrep/code-logic findings**. New from this session: `chromadb` (PYSEC-2026-311) and `diskcache` (PYSEC-2026-2447, transitive via fastembed), no fixed version published for either yet — low practical risk given fully local/embedded usage, flagged for monitoring. Pre-existing, unrelated to this session: `ragas` CVE (dormant/unwired dependency) and 9 frontend CVEs (next.js/postcss/sharp/nanoid in `frontend/package-lock.json`, never touched this session).
+
+**Simplification pass** (`ponytail-review`): found and fixed one real issue — identical 7-line cosine-similarity function copy-pasted across 3 files (`hybrid_retriever.py`, `cross_encoder_reranker.py`, the new `citation_checker.py`). Consolidated into one shared `cosine_similarity()` in `vector_store.py`.
+
+**Step 4 (Test)**: all 6 pre-existing tests pass (`tests/test_bootstrap.py`, `tests/test_phase1b.py`, including the one exercising the modified reranker path) + 6 new tests added (`tests/test_verification.py`, covering citation support/hallucination-detection/confidence states) = 12/12 green.
+
+**Not part of this diff**: `data/corpus/job-hunter-leads.json` has pre-existing uncommitted drift from job-hunter's own independent cron re-scoring leads — not touched this session, excluded from this commit, not a bug (job-hunter is working as designed; it's just a stale local snapshot in rag-system).
+
+**Status**: working, scanned, tested, sign-off given by Chris. Not yet deployed (deliberately — Chris wants it fully built out first; one real deploy-risk flagged for later: the ~14 min cold-embed could exceed a hosting platform's boot-timeout window, worth a cheap smoke deploy before the final one). Not yet wired into Claude Code's MCP config. `agentic-rust-mcp` verification (separate project, started earlier this session) paused, not resumed yet.

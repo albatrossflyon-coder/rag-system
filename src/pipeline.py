@@ -1,5 +1,40 @@
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, NamedTuple
+
+
+class RagStack(NamedTuple):
+    """A fully independent set of RAG components pointed at one corpus.
+
+    Two separate RagStacks (personal vs. public demo) never share state --
+    the demo one can only ever see the corpus it was built with.
+    """
+
+    loader: Any
+    chunker: Any
+    retriever: Any
+    reranker: Any
+    generator: Any
+    pipeline_state: Dict[str, Any]
+
+
+def build_rag_stack(corpus_path: Path, top_k: int, rerank_top_k: int, chunk_size: int, chunk_overlap: int,
+                     collection_name: str, use_cohere: bool = False, use_pinecone: bool = False) -> RagStack:
+    """Build one independent loader/chunker/retriever/reranker/generator set for a given corpus.
+
+    collection_name must be unique per stack -- two stacks sharing a Chroma
+    collection name will delete/recreate each other's vector index on startup.
+    """
+    from src.ingestion import CorpusLoader, SemanticChunker
+    from src.reranking import CrossEncoderReranker
+    from src.retrieval import HybridRetriever
+    from src.generation import ClaudeGenerator
+
+    loader = CorpusLoader(corpus_path=corpus_path)
+    chunker = SemanticChunker(chunk_size=chunk_size, overlap=chunk_overlap)
+    retriever = HybridRetriever(top_k=top_k, use_pinecone=use_pinecone, collection_name=collection_name)
+    reranker = CrossEncoderReranker(use_cohere=use_cohere)
+    generator = ClaudeGenerator()
+    return RagStack(loader, chunker, retriever, reranker, generator, new_pipeline_state())
 
 
 def new_pipeline_state() -> Dict[str, Any]:
