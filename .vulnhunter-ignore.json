@@ -1,0 +1,7 @@
+{
+  "799d2aea1ae6809d": {
+    "rule_id": "python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected",
+    "path": "src/generation/claude_generator.py",
+    "reason": "URL is a hardcoded literal (https://api.anthropic.com/v1/messages), not dynamically constructed from any input - verified 2026-07-06"
+  }
+}
