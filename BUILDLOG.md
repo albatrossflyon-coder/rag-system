@@ -21,6 +21,7 @@ A Python-based RAG pipeline. Ingests documents, chunks them, stores embeddings, 
 - [ ] Wire into Omni Dashboard as a query panel
 - [ ] Feed employment history from C:\Chris-Pathway-to-Employment
 - [ ] Connect to career-ops for job application drafting
+- [ ] **Deploy public frontend (Vercel)** — repo is private (confirmed 2026-08-17) and no frontend is live yet, only the raw Fly.io backend API. Needed before this can be shared as a link (e.g. to Gemini/Jim, or a recruiter) — right now there's nothing polished to point anyone at. Not urgent, still mid-build on the "Rolls-Royce RAG" feature roadmap (see 2026-08-17 sessions below) — do this once that settles.
 
 ## Session — 2026-07-05
 
