@@ -10,7 +10,6 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from src.pipeline import build_rag_stack, bootstrap_corpus as bootstrap_local_corpus
-from src.agent.graph import build_agent
 from src.verification import verify_citations, assess_confidence
 from config.settings import settings
 
@@ -18,11 +17,16 @@ from config.settings import settings
 # Skipped entirely (not just left unbootstrapped) in public deployments: constructing
 # it loads a second copy of the embedding model into memory for a stack whose routes
 # are already 404-gated below and can never be reached, which is real memory a
-# resource-constrained public instance can't spare.
+# resource-constrained public instance can't spare. `build_agent` is imported lazily
+# here too -- it pulls in langgraph (+ its checkpoint/prebuilt/sdk packages) at import
+# time regardless of whether it's ever called, so a top-level import would have loaded
+# all of that into a public instance's memory anyway.
 if settings.public_deployment:
     personal = None
     agent = None
 else:
+    from src.agent.graph import build_agent
+
     personal = build_rag_stack(
         corpus_path=settings.corpus_path,
         top_k=max(settings.retrieval_top_k, 15),  # agent (rank/draft) needs a wider candidate pool than plain /ask
