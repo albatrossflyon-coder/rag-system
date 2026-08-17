@@ -13,7 +13,7 @@ ever needs to be airtight: a real cross-encoder entailment model instead of cosi
 import re
 from typing import Any, Dict, List
 
-from src.retrieval.vector_store import cosine_similarity, get_shared_embedding_model
+from src.retrieval.vector_store import cosine_similarity, embed_texts, get_shared_embedding_model
 
 CITATION_RE = re.compile(r"\[Source:\s*([^\]]+)\]")
 SUPPORT_THRESHOLD = 0.55
@@ -46,7 +46,7 @@ def verify_citations(answer: str, context: List[Dict[str, Any]]) -> Dict[str, An
 
     model = get_shared_embedding_model()
     claim_texts = [claim for claim, _ in claims if claim]
-    claim_embeddings = iter(list(model.embed(claim_texts))) if claim_texts else iter([])
+    claim_embeddings = iter(embed_texts(model, claim_texts)) if claim_texts else iter([])
 
     citations: List[Dict[str, Any]] = []
     flagged: List[Dict[str, Any]] = []
@@ -63,9 +63,9 @@ def verify_citations(answer: str, context: List[Dict[str, Any]]) -> Dict[str, An
             result["supported"] = True
             result["similarity"] = None
         else:
-            claim_embedding = next(claim_embeddings).tolist()
-            chunk_embeddings = list(model.embed(chunks_by_source[source]))
-            similarity = max(cosine_similarity(claim_embedding, chunk.tolist()) for chunk in chunk_embeddings)
+            claim_embedding = next(claim_embeddings)
+            chunk_embeddings = embed_texts(model, chunks_by_source[source])
+            similarity = max(cosine_similarity(claim_embedding, chunk) for chunk in chunk_embeddings)
             result["similarity"] = round(similarity, 3)
             result["supported"] = similarity >= SUPPORT_THRESHOLD
 

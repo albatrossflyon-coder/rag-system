@@ -28,6 +28,20 @@ def get_shared_embedding_model() -> TextEmbedding:
     return _shared_model
 
 
+# fastembed's default batch size pads every sequence in a batch to the batch's own max
+# length before running attention on the whole batch at once. ONNX Runtime's CPU attention
+# kernel isn't memory-efficient (no flash-attention), so that scales as batch_size * seq_len^2
+# -- a real 306-chunk corpus needed a single ~3GB buffer with the default batch size and got
+# OOM-killed on Linux (never surfaced on Windows locally, which had enough headroom to mask
+# it). A small explicit batch size keeps peak memory bounded regardless of corpus size.
+_EMBED_BATCH_SIZE = 8
+
+
+def embed_texts(model: TextEmbedding, texts: List[str]) -> List[List[float]]:
+    """The one place every embed() call in this codebase should go through -- see _EMBED_BATCH_SIZE."""
+    return [vector.tolist() for vector in model.embed(texts, batch_size=_EMBED_BATCH_SIZE)]
+
+
 def cosine_similarity(left: List[float], right: List[float]) -> float:
     """Shared by the retriever, reranker, and citation checker -- all three compare embedding vectors."""
     dot = sum(a * b for a, b in zip(left, right))
@@ -78,7 +92,7 @@ class VectorStore:
         if self._collection.count() > 0:
             self._collection.delete(ids=[str(i) for i in range(self._collection.count())])
 
-        self._embeddings = [vector.tolist() for vector in self._model.embed(texts)]
+        self._embeddings = embed_texts(self._model, texts)
         self._collection.add(
             ids=[str(i) for i in range(len(texts))],
             embeddings=self._embeddings,

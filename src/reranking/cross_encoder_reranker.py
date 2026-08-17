@@ -8,7 +8,7 @@ try:
 except ImportError:  # pragma: no cover - depends on optional package
     cohere = None
 
-from src.retrieval.vector_store import cosine_similarity, get_shared_embedding_model
+from src.retrieval.vector_store import cosine_similarity, embed_texts, get_shared_embedding_model
 
 
 class CrossEncoderReranker:
@@ -45,12 +45,12 @@ class CrossEncoderReranker:
             return reranked
 
         query_embedding = list(self._embedding_model.embed([query]))[0].tolist()
-        document_embeddings = list(self._embedding_model.embed([document["content"] for document in documents]))
+        document_embeddings = embed_texts(self._embedding_model, [document["content"] for document in documents])
 
         reranked = []
         for document, document_embedding in zip(documents, document_embeddings):
             updated = dict(document)
-            updated["rerank_score"] = self._local_score(query_embedding, document, document_embedding.tolist())
+            updated["rerank_score"] = self._local_score(query_embedding, document, document_embedding)
             reranked.append(updated)
 
         reranked.sort(key=lambda document: document["rerank_score"], reverse=True)
