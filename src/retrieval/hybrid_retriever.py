@@ -13,6 +13,7 @@ from collections import Counter
 from typing import Any, Dict, List, Optional
 
 from .feedback_store import FeedbackStore
+from .knowledge_graph import KnowledgeGraph
 from .vector_store import VectorStore, cosine_similarity
 
 TOKEN_RE = re.compile(r"[A-Za-z0-9_]+")
@@ -46,6 +47,10 @@ PERSONALIZATION_BOOST = 1.15
 # widened retry gets a smaller head start next time, so the same miss is less likely to repeat.
 FEEDBACK_BOOST = 1.1
 
+# GraphRAG: a document connected (via a shared entity) to whatever the query mentions gets a
+# boost, even if it scores poorly on raw text similarity for the literal query.
+GRAPH_BOOST = 1.1
+
 
 class HybridRetriever:
     """Combine BM25 lexical retrieval with real semantic (embedding) search."""
@@ -62,6 +67,7 @@ class HybridRetriever:
         self.use_pinecone = use_pinecone
         self.active_focus_topics = [topic.lower() for topic in (active_focus_topics or [])]
         self.feedback_store = feedback_store
+        self.knowledge_graph = KnowledgeGraph()
         self.documents: List[Dict[str, Any]] = []
         self.doc_term_counts: List[Counter[str]] = []
         self.doc_lengths: List[int] = []
@@ -98,6 +104,7 @@ class HybridRetriever:
         }
 
         self.vector_store.index([doc["content"] for doc in self.documents])
+        self.knowledge_graph.index(self.documents)
 
     def _bm25_score(self, query_terms: List[str], doc_index: int) -> float:
         term_counts = self.doc_term_counts[doc_index]
@@ -191,6 +198,7 @@ class HybridRetriever:
             rrf_scores[index] = rrf_scores.get(index, 0.0) + 1 / (rank + 60)
 
         feedback_boost_sources = self.feedback_store.find_boost_sources(query) if self.feedback_store else set()
+        graph_boost_sources = self.knowledge_graph.sources_connected_to_query(query)
 
         for index in rrf_scores:
             document = self.documents[index]
@@ -201,6 +209,8 @@ class HybridRetriever:
             rrf_scores[index] *= self._personalization_multiplier(source, document.get("content", ""))
             if source in feedback_boost_sources:
                 rrf_scores[index] *= FEEDBACK_BOOST
+            if source in graph_boost_sources:
+                rrf_scores[index] *= GRAPH_BOOST
 
         fused_ranking = sorted(rrf_scores, key=lambda index: rrf_scores[index], reverse=True)
         fused_ranking = self._restrict_to_top_documents(fused_ranking, rrf_scores, effective_top_k)

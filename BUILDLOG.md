@@ -262,4 +262,21 @@ Extends `eval_benchmark.py` with the cheap, no-new-dependency metrics from ChatG
 - BEFORE: `chris-background-and-skills.md` doesn't make the top-5 at all for "What resume personas does job-hunter use?"
 - AFTER recording that a past retry resolved this exact query via that source: it's boosted in (0.0359, vs. would-be #5's 0.0334), genuinely changing the returned result set, not just internal scores.
 
-**Status**: done, scanned clean, tested (TDD + real end-to-end proof), demoable. Not yet committed or redeployed.
+**Status**: done, scanned clean, tested (TDD + real end-to-end proof), demoable. Committed and pushed (`01d92fe`, remote-verified).
+
+## Session — 2026-08-17 01:50 PM CDT (TIC 2) — "Rolls-Royce RAG" item 8: GraphRAG
+
+**Scope call made explicit before building**: full GraphRAG (LLM-extracted entities/relationships, a real graph database, multi-hop traversal) would be real over-engineering for a ~10-document corpus -- this was the item flagged hardest in the original scoping ("real effort, no clear near-term payoff"). Checked the actual corpus first rather than guess: grepped all personal-corpus documents for cross-references to known project names, and found real structure -- `rag-system`, `vuln-hunter`, `agentic-rust-mcp`, `omni-console`, `job-hunter`, `career-ops`, and `albatross` genuinely get mentioned across multiple documents. Built the lightweight version that matches what's actually there: a bipartite document<->entity graph, not a full knowledge-graph pipeline.
+
+**Added**: `src/retrieval/knowledge_graph.py` (new module) -- `KnowledgeGraph`, indexed automatically inside `HybridRetriever.index_documents()` (no external config/wiring needed, unlike the feedback store -- this has no persistence or per-request state, so it's fully self-contained). `sources_connected_to_query()` returns every document connected via a shared entity to whatever the query mentions. New `GRAPH_BOOST = 1.1` multiplier applied alongside the existing recency/authority/personalization/feedback multipliers -- a document topically connected through the graph gets boosted even if it scores poorly on raw text similarity for the literal query.
+
+**Step 3 (Scan)**: semgrep fallback -- no findings.
+
+**Step 4 (Test, TDD)**: new `tests/test_knowledge_graph.py`, 4 tests (entity-to-document connection, different entities return different documents, no-known-entity returns empty, reindexing replaces the graph cleanly). Full suite: 39/39.
+
+**Real end-to-end verification, A/B on the actual personal corpus** -- found a genuinely clean before/after (the first query tried didn't move the needle, since every top-scoring doc already shared the query's entity; retried with a narrower query to find a real boundary effect):
+- Query: "Tell me about vuln-hunter and how it fits into the overall project portfolio", top_k=4
+- WITHOUT graph boost: `career-ops.md` ranks #1 (0.0354) -- a document NOT actually graph-connected to "vuln-hunter"
+- WITH graph boost: `job-hunter.md` (the real graph-connected document, per `entity_to_sources["vuln-hunter"] == {"vault/job-hunter.md"}`) sweeps all 4 slots, displacing `career-ops.md` entirely
+
+**Status**: done, scanned clean, tested (TDD + real A/B with a genuine ranking-boundary change), demoable. Not yet committed or redeployed.
