@@ -213,4 +213,21 @@ Extends `eval_benchmark.py` with the cheap, no-new-dependency metrics from ChatG
 
 **Real end-to-end verification**: ran `eval_benchmark.py` against the real personal corpus and live free-tier model. Real measured numbers: retrieval_hit_rate 1.0, avg_retrieval_precision 0.36, citation_support_rate 0.8, hallucination_rate 0.2, avg_latency 11.11s, avg_input_tokens 1169.4, avg_output_tokens 349.6, confidence_distribution correctly showing 2 `stale_evidence` results this run (real old docs in the personal corpus, not a bug).
 
-**Status**: done, scanned clean, tested, real numbers proven. Not yet committed.
+**Status**: done, scanned clean, tested, real numbers proven. Committed and pushed (`ac3c11f`, remote-verified).
+
+## Session — 2026-08-17 01:23 PM CDT (TIC 2) — "Rolls-Royce RAG" item 5: hierarchical retrieval
+
+**Scope call made explicit before building**: ChatGPT's original description was `Collection → Document → Chapter → Section → Paragraph → Sentence`. This corpus's docs (career-ops.md, job-hunter.md, etc.) aren't multi-chapter books, so a 6-level hierarchy would be manufactured complexity with nothing real to demonstrate. Built the version that matches what the corpus actually looks like: two-stage `Collection → Document → Chunk` -- rank at the document level first (best chunk per source), then only let chunks from the top-ranked documents compete for the final chunk-level cut, instead of ranking every chunk flat across the whole corpus regardless of source.
+
+**Changed**: `src/retrieval/hybrid_retriever.py` -- new `TOP_N_DOCUMENTS = 3` constant and `_restrict_to_top_documents()`, called between the existing RRF fusion and the dedup step. Widens past 3 documents automatically if there aren't enough chunks among them to fill `effective_top_k` -- the hierarchy narrows the field, it's not allowed to starve it.
+
+**Step 3 (Scan)**: semgrep fallback -- no findings.
+
+**Step 4 (Test)**: one new deterministic unit test calling `_restrict_to_top_documents` directly with hand-controlled indices/scores/sources (BM25/embedding scores aren't reliably hand-craftable against real text for this kind of scenario) -- proves a document's own second-best chunk (score 0.4) correctly beats an isolated single chunk from an unrelated document (score 0.5) once document-level ranking is applied, even though the isolated chunk scores higher on raw score alone. Full suite: 27/27.
+
+**Real end-to-end verification, A/B on the actual personal corpus** -- monkeypatched `TOP_N_DOCUMENTS` to a large number to get the pre-change flat-ranking behavior for direct comparison against the same query on the same index:
+- WITH hierarchy: `mcp-protocol.md, job-hunter.md, superintendent-mcp.md, job-hunter.md, job-hunter.md`
+- WITHOUT hierarchy (flat): `mcp-protocol.md, job-hunter.md, superintendent-mcp.md, chris-background-and-skills.md, job-hunter.md`
+- Real, confirmed difference: flat ranking lets a 4th document's isolated chunk crowd in; hierarchical ranking gives that slot to another chunk from an already-established top document instead.
+
+**Status**: done, scanned clean, tested (isolated unit test + real A/B on live corpus), demoable with real before/after. Not yet committed or redeployed.

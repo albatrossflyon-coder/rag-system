@@ -54,6 +54,31 @@ class Phase1BPipelineTests(unittest.TestCase):
         wider_results = self.retriever.retrieve_hybrid("job search", top_k=self.retriever.top_k * 2)
         self.assertGreaterEqual(len(wider_results), len(default_results))
 
+    def test_hierarchical_restriction_prefers_top_document_over_isolated_chunk(self):
+        # Isolated unit test of the mechanism itself (indices/scores/sources fully controlled),
+        # not the real corpus -- BM25/embedding scores aren't deterministic enough to hand-craft
+        # this scenario reliably against real text.
+        retriever = HybridRetriever(top_k=5, collection_name="test_hierarchical_restriction_only")
+        retriever.documents = [
+            {"source": "doc-a.md"},  # 0: doc-a's best chunk
+            {"source": "doc-a.md"},  # 1: doc-a's weaker second chunk
+            {"source": "doc-b.md"},  # 2
+            {"source": "doc-c.md"},  # 3
+            {"source": "doc-d.md"},  # 4
+            {"source": "doc-e.md"},  # 5: isolated chunk, ranks above doc-a's second chunk alone
+        ]
+        scores = {0: 0.9, 1: 0.4, 2: 0.8, 3: 0.7, 4: 0.6, 5: 0.5}
+        flat_ranking = sorted(scores, key=lambda index: scores[index], reverse=True)
+
+        restricted = retriever._restrict_to_top_documents(flat_ranking, scores, effective_top_k=5)
+
+        # Flat top-5 by score alone would be {0,2,3,4,5} -- doc-e's isolated chunk (0.5) beats
+        # doc-a's second chunk (0.4) on raw score. Hierarchical restriction should exclude doc-e
+        # (its one chunk isn't enough to place it among the top documents) and let doc-a's own
+        # second-best chunk take that slot instead.
+        self.assertIn(1, restricted)
+        self.assertNotIn(5, restricted)
+
 
 if __name__ == "__main__":
     unittest.main()

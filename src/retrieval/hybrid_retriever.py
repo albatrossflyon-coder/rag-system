@@ -29,6 +29,13 @@ DEDUP_SIMILARITY_THRESHOLD = 0.95
 LOW_AUTHORITY_SOURCES = {"job-listings-index.md"}
 AUTHORITY_DISCOUNT = 0.85
 
+# Hierarchical retrieval: rank at the document level first (best chunk per source), then only let
+# chunks from the top-ranked documents compete for the final chunk-level cut -- instead of ranking
+# every chunk flat across the whole corpus regardless of which document it came from. A document
+# with several genuinely relevant chunks should win over an isolated one-off match in an otherwise
+# unrelated document, even if that one chunk individually scores well.
+TOP_N_DOCUMENTS = 3
+
 
 class HybridRetriever:
     """Combine BM25 lexical retrieval with real semantic (embedding) search."""
@@ -98,6 +105,29 @@ class HybridRetriever:
     def _authority_multiplier(source: str) -> float:
         return AUTHORITY_DISCOUNT if source in LOW_AUTHORITY_SOURCES else 1.0
 
+    def _restrict_to_top_documents(self, ranked_indices: List[int], scores: Dict[int, float], effective_top_k: int) -> List[int]:
+        """Keep only chunks whose source is among the top-ranked documents (by that document's
+        best-scoring chunk). Widens past TOP_N_DOCUMENTS if needed so there are still enough
+        candidate chunks left to fill effective_top_k -- the hierarchy narrows the field, it
+        doesn't starve it.
+        """
+        doc_best_score: Dict[str, float] = {}
+        for index in ranked_indices:
+            source = self.documents[index].get("source", "")
+            doc_best_score[source] = max(doc_best_score.get(source, 0.0), scores[index])
+
+        ranked_sources = sorted(doc_best_score, key=lambda source: doc_best_score[source], reverse=True)
+
+        eligible_sources: set = set()
+        eligible_chunk_count = 0
+        for source in ranked_sources:
+            eligible_sources.add(source)
+            eligible_chunk_count += sum(1 for index in ranked_indices if self.documents[index].get("source", "") == source)
+            if len(eligible_sources) >= TOP_N_DOCUMENTS and eligible_chunk_count >= effective_top_k:
+                break
+
+        return [index for index in ranked_indices if self.documents[index].get("source", "") in eligible_sources]
+
     def _dedup(self, ranked_indices: List[int]) -> List[int]:
         """Drop near-duplicate chunks (kept in descending score order), keeping the first (highest-scored) copy."""
         kept: List[int] = []
@@ -142,6 +172,7 @@ class HybridRetriever:
             rrf_scores[index] *= self._authority_multiplier(document.get("source", ""))
 
         fused_ranking = sorted(rrf_scores, key=lambda index: rrf_scores[index], reverse=True)
+        fused_ranking = self._restrict_to_top_documents(fused_ranking, rrf_scores, effective_top_k)
         deduped_ranking = self._dedup(fused_ranking)
         final_indices = deduped_ranking[:effective_top_k]
 
