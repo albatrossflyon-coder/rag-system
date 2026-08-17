@@ -7,7 +7,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from src.verification import assess_confidence, parse_conflicts, verify_citations
+from src.verification import assess_confidence, build_clarifying_question, decide_action, parse_conflicts, verify_citations
 
 
 class CitationCheckerTests(unittest.TestCase):
@@ -137,6 +137,36 @@ class ConfidenceTests(unittest.TestCase):
             conflicts=["remote policy changed"],
         )
         self.assertEqual(confidence, "conflicting_evidence")
+
+
+class ActionDecisionTests(unittest.TestCase):
+    def test_insufficient_after_retry_means_clarify(self):
+        self.assertEqual(decide_action("insufficient_evidence", retried=True), "clarify")
+
+    def test_insufficient_without_retry_yet_means_answer(self):
+        # The retry itself already happened by the time decide_action is called in the real
+        # flow -- this just confirms the function doesn't clarify prematurely if retried=False.
+        self.assertEqual(decide_action("insufficient_evidence", retried=False), "answer")
+
+    def test_high_confidence_means_answer(self):
+        self.assertEqual(decide_action("high_confidence", retried=False), "answer")
+
+    def test_conflicting_evidence_means_answer_not_clarify(self):
+        # A detected conflict is still a real, gradeable answer (flagged) -- not the same as
+        # having nothing to say.
+        self.assertEqual(decide_action("conflicting_evidence", retried=True), "answer")
+
+
+class ClarifyingQuestionTests(unittest.TestCase):
+    def test_names_real_sources_from_context(self):
+        context = [{"source": "mcp-protocol.md"}, {"source": "career-ops.md"}]
+        question = build_clarifying_question(context)
+        self.assertIn("mcp-protocol.md", question)
+        self.assertIn("career-ops.md", question)
+
+    def test_empty_context_gives_generic_prompt(self):
+        question = build_clarifying_question([])
+        self.assertIn("rephrase", question.lower())
 
 
 if __name__ == "__main__":

@@ -279,4 +279,25 @@ Extends `eval_benchmark.py` with the cheap, no-new-dependency metrics from ChatG
 - WITHOUT graph boost: `career-ops.md` ranks #1 (0.0354) -- a document NOT actually graph-connected to "vuln-hunter"
 - WITH graph boost: `job-hunter.md` (the real graph-connected document, per `entity_to_sources["vuln-hunter"] == {"vault/job-hunter.md"}`) sweeps all 4 slots, displacing `career-ops.md` entirely
 
-**Status**: done, scanned clean, tested (TDD + real A/B with a genuine ranking-boundary change), demoable. Not yet committed or redeployed.
+**Status**: done, scanned clean, tested (TDD + real A/B with a genuine ranking-boundary change), demoable. Committed and pushed (`a246731`, remote-verified).
+
+## Session — 2026-08-17 02:08 PM CDT (TIC 2) — "Rolls-Royce RAG" item 9 (final): the knowledge-state agent
+
+**Scoped via a real `superpowers:brainstorming` pass first** (architectural classification, three clarifying questions, all resolved toward the lighter option) rather than building straight from the original ChatGPT description. The three forks and what Chris picked:
+1. "Search the web" -- scoped OUT of v1. No web-search capability exists in this system; adding one is a real new integration, not this feature's job.
+2. "Ask the user" -- the agent returns a distinct `action: "clarify"` + `clarifying_question` field instead of a fabricated answer. No new session/conversation-state layer -- /ask and /demo/ask stay stateless; threading a follow-up back in is the caller's job, same as any chatbot UI.
+3. "Knowledge state" -- computed fresh per query, not a persisted cross-session topic tracker. The insight that collapsed this item's scope: the 5-state confidence model (item 3) already **is** the knowledge-state classification. The only genuinely missing piece was an agent that **acts** on that state instead of only reporting it.
+
+Once scoped this way, item 9 -- originally flagged as "the biggest, its own architectural spec" -- turned out to be small enough that a written spec doc would have been disproportionate ceremony. Said so plainly to Chris rather than following the heavier process for its own sake; he agreed to build it the same way as items 1-8.
+
+**Added**: `src/verification/confidence.py` -- `decide_action(confidence, retried)` (still `insufficient_evidence` after a genuine widened retry -> `"clarify"`; every other state, including conflicting/stale, -> `"answer"`, since those are real gradeable answers, not nothing-to-say) and `build_clarifying_question(context)` (names the actual closest-matching sources found, no second LLM call). `api/main.py` -- `QueryResponse` gains `action`/`clarifying_question`; `_ask` now tracks which context (narrow or widened) was actually used, so the clarifying question is grounded in the real search, not the stale narrow one. Applies to both stacks -- this is a general answer-quality behavior, not something demo visitors should be denied.
+
+**Step 3 (Scan)**: semgrep fallback -- no findings.
+
+**Step 4 (Test, TDD)**: 6 new tests (clarify-after-retry, no-premature-clarify, high-confidence answers, conflicting-evidence still answers, clarifying question names real sources, empty-context generic fallback). Full suite: 45/45.
+
+**Real end-to-end verification** against the live demo corpus and free-tier model, both branches:
+- Genuinely unanswerable query ("What is the capital of France...") -- confirmed `insufficient_evidence` on both the first pass AND the widened retry, correctly returns `action: "clarify"` with a real clarifying question naming the actual (irrelevant) closest sources found.
+- Normal answerable query -- confirmed `action: "answer"`, unchanged behavior.
+
+**Status**: done, scanned clean, tested (TDD + real end-to-end on both branches), demoable. **All 9 of 9 "Rolls-Royce RAG" roadmap items now complete.** Not yet committed or redeployed.

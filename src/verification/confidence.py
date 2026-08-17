@@ -34,3 +34,27 @@ def assess_confidence(
         return "high_confidence"
 
     return "medium_confidence"
+
+
+def decide_action(confidence: str, retried: bool) -> str:
+    """The agent's decision, not just a report: still insufficient after a genuine widened
+    retry means the honest move is to ask for clarification instead of returning a
+    fabricated -- or flatly unhelpful -- answer. Every other state is confident enough (or
+    at least honest enough, for conflicting/stale) to answer directly.
+    """
+    if confidence == "insufficient_evidence" and retried:
+        return "clarify"
+    return "answer"
+
+
+def build_clarifying_question(context: List[Dict[str, Any]]) -> str:
+    """A real clarifying prompt grounded in what was actually searched, not a generic
+    'please rephrase' -- no second LLM call, just naming what came closest.
+    """
+    sources = sorted({doc.get("source", "unknown") for doc in context})
+    if not sources:
+        return "I don't have enough evidence to answer that confidently. Could you rephrase or add more detail?"
+    return (
+        "I don't have enough evidence to answer that confidently. Could you clarify what "
+        f"you're looking for, or be more specific? The closest related material I found was in: {', '.join(sources[:3])}."
+    )

@@ -10,7 +10,7 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from src.pipeline import build_rag_stack, bootstrap_corpus as bootstrap_local_corpus
-from src.verification import verify_citations, assess_confidence, parse_conflicts
+from src.verification import verify_citations, assess_confidence, parse_conflicts, decide_action, build_clarifying_question
 from config.settings import settings
 
 # Personal stack: Chris's real corpus (data/corpus/) -- /ask and /chat.
@@ -93,6 +93,8 @@ class QueryResponse(BaseModel):
     citation_check: CitationCheck
     retrieval_retried: bool = False
     conflicts: List[str] = []
+    action: str = "answer"
+    clarifying_question: Optional[str] = None
 
 class ChatResponse(BaseModel):
     answer: str
@@ -134,11 +136,13 @@ def _ask(stack, query: str, top_k: Optional[int]) -> QueryResponse:
     # caller that. A silently-attempted-but-failed retry would be exactly the
     # kind of hidden behavior this whole project is trying not to have.
     retried = False
+    context_used = reranked
     if confidence == "insufficient_evidence":
         retried = True
         wider_results = stack.retriever.retrieve_hybrid(query, top_k=stack.retriever.top_k * 3)
         wider_reranked = stack.reranker.rerank(query, wider_results, top_k=effective_top_k * 2)
         wider_response, wider_citation_check, wider_confidence, wider_conflicts = _generate_and_check(stack, query, wider_reranked)
+        context_used = wider_reranked  # the more complete search attempt either way
         if wider_confidence != "insufficient_evidence":
             response, citation_check, confidence, conflicts = wider_response, wider_citation_check, wider_confidence, wider_conflicts
             # Learning from failed searches: the first pass genuinely missed, the wider one
@@ -147,12 +151,20 @@ def _ask(stack, query: str, top_k: Optional[int]) -> QueryResponse:
             if stack.retriever.feedback_store:
                 stack.retriever.feedback_store.record_resolution(query, wider_response["sources"])
 
+    # The knowledge-state agent's decision: act on the confidence state instead of just
+    # reporting it. Only "still insufficient after a genuine widened retry" changes behavior --
+    # everything else answers as before, just with an explicit action label.
+    action = decide_action(confidence, retried)
+    clarifying_question = build_clarifying_question(context_used) if action == "clarify" else None
+
     return QueryResponse(
         answer=response["answer"],
         sources=response["sources"],
         confidence=confidence,
         citation_check=citation_check,
         conflicts=conflicts,
+        action=action,
+        clarifying_question=clarifying_question,
         retrieval_retried=retried,
     )
 
