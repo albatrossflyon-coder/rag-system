@@ -41,12 +41,23 @@ def verify_citations(answer: str, context: List[Dict[str, Any]]) -> Dict[str, An
         return {"checked": 0, "supported": 0, "flagged": [], "citations": []}
 
     chunks_by_source: Dict[str, List[str]] = {}
+    embeddings_by_source: Dict[str, List[List[float]]] = {}
     for document in context:
-        chunks_by_source.setdefault(document.get("source", "unknown"), []).append(document["content"])
+        source = document.get("source", "unknown")
+        chunks_by_source.setdefault(source, []).append(document["content"])
+        if "embedding" in document:
+            embeddings_by_source.setdefault(source, []).append(document["embedding"])
 
     model = get_shared_embedding_model()
     claim_texts = [claim for claim, _ in claims if claim]
     claim_embeddings = iter(embed_texts(model, claim_texts)) if claim_texts else iter([])
+
+    # Retrieval/reranking already embedded these chunks -- only embed a source's chunks here
+    # if they arrived without vectors (e.g. hand-built context in tests), and only once per
+    # source total, not once per claim that cites it.
+    for source, chunks in chunks_by_source.items():
+        if source not in embeddings_by_source:
+            embeddings_by_source[source] = embed_texts(model, chunks)
 
     citations: List[Dict[str, Any]] = []
     flagged: List[Dict[str, Any]] = []
@@ -64,7 +75,7 @@ def verify_citations(answer: str, context: List[Dict[str, Any]]) -> Dict[str, An
             result["similarity"] = None
         else:
             claim_embedding = next(claim_embeddings)
-            chunk_embeddings = embed_texts(model, chunks_by_source[source])
+            chunk_embeddings = embeddings_by_source[source]
             similarity = max(cosine_similarity(claim_embedding, chunk) for chunk in chunk_embeddings)
             result["similarity"] = round(similarity, 3)
             result["supported"] = similarity >= SUPPORT_THRESHOLD

@@ -150,6 +150,7 @@ class HybridRetriever:
             result = dict(self.documents[index])
             result["sparse_score"] = sparse_scores[index]
             result["fusion_score"] = rrf_scores[index]
+            result["embedding"] = self.vector_store.get_embedding(index)
             results.append(result)
 
         return results
