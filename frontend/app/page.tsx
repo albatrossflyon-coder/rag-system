@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const DEMO_ONLY = process.env.NEXT_PUBLIC_DEMO_ONLY === "true";
 
 type Mode = "personal" | "demo";
 type Confidence = "high_confidence" | "medium_confidence" | "insufficient_evidence";
@@ -379,7 +380,7 @@ function Hero() {
 }
 
 export default function Home() {
-  const [mode, setMode] = useState<Mode>("personal");
+  const [mode, setMode] = useState<Mode>(DEMO_ONLY ? "demo" : "personal");
   const [messagesByMode, setMessagesByMode] = useState<Record<Mode, Message[]>>({ personal: [], demo: [] });
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -452,7 +453,13 @@ export default function Home() {
             </h2>
             <p className="mt-1 text-sm text-[var(--ink-muted)]">{copy.blurb}</p>
           </div>
-          <ModeToggle mode={mode} onChange={setMode} disabled={loading} />
+          {DEMO_ONLY ? (
+            <span className="inline-flex items-center rounded-full border border-[var(--line)] bg-[var(--paper-raised)] px-3.5 py-1.5 text-sm font-medium text-[var(--ink-muted)]">
+              Public Demo
+            </span>
+          ) : (
+            <ModeToggle mode={mode} onChange={setMode} disabled={loading} />
+          )}
         </div>
       </header>
 
