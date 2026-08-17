@@ -8,8 +8,18 @@ from urllib import error, request
 from config.settings import settings
 
 
-def call_claude(system_prompt: str, user_message: str, model: str = settings.anthropic_model, max_tokens: int = 700) -> str:
-    """Minimal, dependency-free call to an Anthropic Messages API-compatible endpoint. Returns the text response."""
+def call_claude(
+    system_prompt: str,
+    user_message: str,
+    model: str = settings.anthropic_model,
+    max_tokens: int = 700,
+    return_usage: bool = False,
+):
+    """Minimal, dependency-free call to an Anthropic Messages API-compatible endpoint.
+
+    Returns the text response, or (text, usage) when return_usage=True -- default stays
+    False so the 4 existing call sites in src/agent/graph.py don't need to change.
+    """
     api_key = settings.anthropic_api_key or os.getenv("ANTHROPIC_API_KEY")
     if not api_key:
         raise RuntimeError("ANTHROPIC_API_KEY is required to call Claude.")
@@ -38,9 +48,13 @@ def call_claude(system_prompt: str, user_message: str, model: str = settings.ant
         detail = exc.read().decode("utf-8", errors="replace")
         raise RuntimeError(f"Anthropic API request failed: {detail}") from exc
 
-    return "".join(
+    text = "".join(
         item.get("text", "") for item in body.get("content", []) if item.get("type") == "text"
     ).strip()
+
+    if return_usage:
+        return text, body.get("usage", {})
+    return text
 
 
 class ClaudeGenerator:
@@ -72,15 +86,17 @@ IMPORTANT RULES:
             for document in context
         )
 
-        answer = call_claude(
+        answer, usage = call_claude(
             system_prompt=self.system_prompt,
             user_message=f"Context:\n{context_text}\n\nQuestion: {query}\n\nAnswer:",
             model=self.model,
             max_tokens=self.max_tokens,
+            return_usage=True,
         )
 
         return {
             "answer": answer,
             "sources": sorted({document.get("source", "unknown") for document in context}),
             "confidence": "high" if len(context) >= 2 else "medium",
+            "usage": usage,
         }

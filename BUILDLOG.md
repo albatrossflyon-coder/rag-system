@@ -192,4 +192,25 @@ Wires items 1 and 2 into the confidence state, as planned when the roadmap was r
 
 **Real end-to-end verification**: re-ran the same live Contoso Robotics query against the real free-tier model — `assess_confidence` now correctly returns `conflicting_evidence` instead of the generic `medium_confidence` it would have returned before this change.
 
-**Status**: done, scanned clean, tested (TDD + live verification), all 3 of the "dependency chain" items (freshness flag, contradiction detection, 5-state confidence) now complete and demoable together. Not yet committed.
+**Status**: done, scanned clean, tested (TDD + live verification), all 3 of the "dependency chain" items (freshness flag, contradiction detection, 5-state confidence) now complete and demoable together. Committed and pushed (`7739434`, remote-verified). Redeployed to Fly (batched, not per-item) and re-verified live against production: `rag-system-backend.fly.dev/demo/ask` on the same Contoso query now returns `confidence: "conflicting_evidence"` for real.
+
+**Nuance found via the live test, not a bug in items 1-3**: the live answer's citations both show `supported: false` (similarity 0.45-0.52, just under `SUPPORT_THRESHOLD=0.55`) even though the answer is correctly grounded. Cause: the existing claim-splitter (`_split_claims`) breaks the answer into fragments around each `[Source: X]` marker, and a conflict-narration answer's fragments ("Answer: There is conflicting information...") don't closely match the full posting text they're compared against — a pre-existing citation-support scoring gap that conflict-narration answers expose, not something items 1-3 introduced. Logged, not fixed this session -- Chris's call pending on whether to tighten it now or later.
+
+## Session — 2026-08-17 12:57 PM CDT (TIC 2) — "Rolls-Royce RAG" item 4: fuller eval metrics
+
+Extends `eval_benchmark.py` with the cheap, no-new-dependency metrics from ChatGPT's original list, staying inside the project's already-documented "no second LLM judge" constraint (Ragas is vendored but deliberately unwired for the same reason). Context relevance/answer faithfulness stay out of scope — those genuinely need semantic judgment, not just structural signals.
+
+**Real bug found and fixed while reading this file for item 4**: `confidence_distribution` hardcoded only 3 of the now-5 possible states (`high_confidence`/`medium_confidence`/`insufficient_evidence`) — any query landing in `conflicting_evidence`/`stale_evidence` (both shipped this session) was silently dropped from the report entirely, even though `total_queries` still counted it.
+
+**Added**:
+- `retrieval_precision` (per-query) / `avg_retrieval_precision` — fraction of retrieved chunks actually from the expected source, distinct from the existing binary `retrieval_hit` (a query that buries 1 relevant chunk among k-1 irrelevant ones still "hits" but scores low here).
+- `hallucination_rate` — flagged-citation rate, the closest cheap proxy for hallucination without a second LLM call.
+- `avg_input_tokens` / `avg_output_tokens` — real token counts, not estimated. Required extending `call_claude()` (`src/generation/claude_generator.py`) with an opt-in `return_usage` parameter (default `False`, so the 4 existing call sites in `src/agent/graph.py` are untouched) that returns `(text, usage)` instead of just text.
+
+**Step 3 (Scan)**: semgrep fallback (vuln-hunter's backend still down) — no findings.
+
+**Step 4 (Test)**: new `tests/test_claude_generator.py` (mocked `urllib.request.urlopen` — first mocked-network test in this repo; previous sessions avoided testing generation directly, relying on real end-to-end runs instead). Full suite: 26/26.
+
+**Real end-to-end verification**: ran `eval_benchmark.py` against the real personal corpus and live free-tier model. Real measured numbers: retrieval_hit_rate 1.0, avg_retrieval_precision 0.36, citation_support_rate 0.8, hallucination_rate 0.2, avg_latency 11.11s, avg_input_tokens 1169.4, avg_output_tokens 349.6, confidence_distribution correctly showing 2 `stale_evidence` results this run (real old docs in the personal corpus, not a bug).
+
+**Status**: done, scanned clean, tested, real numbers proven. Not yet committed.
