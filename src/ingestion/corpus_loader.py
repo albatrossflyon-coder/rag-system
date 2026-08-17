@@ -30,12 +30,18 @@ class CorpusLoader:
             with open(json_file) as f:
                 data = json.load(f)
                 if isinstance(data, list):
-                    for item in data:
+                    for index, item in enumerate(data):
                         metadata = dict(item.get("metadata", {}))
                         metadata.setdefault("modified_at", file_modified_at)
                         docs.append({
                             "content": item.get("text", ""),
-                            "source": json_file.name,
+                            # Indexed per-item, not just the filename -- a JSON file holding many
+                            # separate records (job postings, leads) needs per-record citations and
+                            # per-record freshness, not one shared identifier for every record in
+                            # the file. Real bug found via testing: two records sharing one source
+                            # string made the staleness flag (per-source, not per-chunk) resolve to
+                            # whichever record's modified_at happened to be newest across the file.
+                            "source": f"{json_file.name}#{index}",
                             "format": "json",
                             "metadata": metadata
                         })

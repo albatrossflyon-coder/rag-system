@@ -7,7 +7,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from src.verification import assess_confidence, verify_citations
+from src.verification import assess_confidence, parse_conflicts, verify_citations
 
 
 class CitationCheckerTests(unittest.TestCase):
@@ -61,6 +61,26 @@ class CitationCheckerTests(unittest.TestCase):
         context = [{"source": "mcp-protocol.md", "content": "The Model Context Protocol (MCP) lets AI models call external tools and data sources."}]
         result = verify_citations(answer, context)
         self.assertFalse(result["citations"][0]["stale"])
+
+
+class ConflictDetectionTests(unittest.TestCase):
+    def test_no_conflict_markers_returns_empty(self):
+        answer = "MCP lets models call external tools. [Source: mcp-protocol.md]"
+        self.assertEqual(parse_conflicts(answer), [])
+
+    def test_single_conflict_marker_is_extracted(self):
+        answer = (
+            "Contoso Robotics' remote policy changed. [Conflict: one posting says fully remote, "
+            "a newer posting says hybrid 3 days/week] The newer posting is more current."
+        )
+        conflicts = parse_conflicts(answer)
+        self.assertEqual(len(conflicts), 1)
+        self.assertIn("fully remote", conflicts[0])
+        self.assertIn("hybrid", conflicts[0])
+
+    def test_multiple_conflict_markers_are_all_extracted(self):
+        answer = "[Conflict: salary differs] and also [Conflict: location differs]"
+        self.assertEqual(len(parse_conflicts(answer)), 2)
 
 
 class ConfidenceTests(unittest.TestCase):

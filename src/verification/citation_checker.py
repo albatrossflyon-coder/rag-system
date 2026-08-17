@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional
 from src.retrieval.vector_store import cosine_similarity, embed_texts, get_shared_embedding_model
 
 CITATION_RE = re.compile(r"\[Source:\s*([^\]]+)\]")
+CONFLICT_RE = re.compile(r"\[Conflict:\s*([^\]]+)\]")
 SUPPORT_THRESHOLD = 0.55
 
 # Matches HybridRetriever's RECENCY_HALF_LIFE_DAYS -- same "old" cutoff for the ranking
@@ -29,6 +30,18 @@ def _is_stale(modified_at: Optional[float]) -> bool:
         return False
     age_days = (time.time() - modified_at) / 86400.0
     return age_days > STALE_THRESHOLD_DAYS
+
+
+def parse_conflicts(answer: str) -> List[str]:
+    """Pull out every [Conflict: ...] marker the generator flagged while writing the answer.
+
+    ponytail: this is self-reported by the LLM during generation, not independently verified
+    the way citations are -- there's no ground truth to check a claimed conflict against.
+    Embeddings can't do this instead: two contradicting sentences ("OAuth is supported" /
+    "OAuth was removed") sit close together in vector space because they're topically the
+    same, so cosine similarity can't tell agreement from disagreement.
+    """
+    return [match.group(1).strip() for match in CONFLICT_RE.finditer(answer)]
 
 
 def _split_claims(answer: str) -> List[tuple]:

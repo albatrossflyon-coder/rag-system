@@ -10,7 +10,7 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from src.pipeline import build_rag_stack, bootstrap_corpus as bootstrap_local_corpus
-from src.verification import verify_citations, assess_confidence
+from src.verification import verify_citations, assess_confidence, parse_conflicts
 from config.settings import settings
 
 # Personal stack: Chris's real corpus (data/corpus/) -- /ask and /chat.
@@ -90,6 +90,7 @@ class QueryResponse(BaseModel):
     confidence: str
     citation_check: CitationCheck
     retrieval_retried: bool = False
+    conflicts: List[str] = []
 
 class ChatResponse(BaseModel):
     answer: str
@@ -111,7 +112,8 @@ def _generate_and_check(stack, query: str, reranked: list):
     response = stack.generator.generate(query, reranked)
     citation_check = verify_citations(response["answer"], reranked)
     confidence = assess_confidence(response["answer"], reranked, citation_check)
-    return response, citation_check, confidence
+    conflicts = parse_conflicts(response["answer"])
+    return response, citation_check, confidence, conflicts
 
 
 def _ask(stack, query: str, top_k: Optional[int]) -> QueryResponse:
@@ -121,7 +123,7 @@ def _ask(stack, query: str, top_k: Optional[int]) -> QueryResponse:
     effective_top_k = top_k or settings.rerank_top_k
     results = stack.retriever.retrieve_hybrid(query)
     reranked = stack.reranker.rerank(query, results, top_k=effective_top_k)
-    response, citation_check, confidence = _generate_and_check(stack, query, reranked)
+    response, citation_check, confidence, conflicts = _generate_and_check(stack, query, reranked)
 
     # Sufficiency retry: the first pass found the evidence lacking, so widen the
     # retrieval window once (not a query rewrite -- no second LLM call needed for
@@ -134,15 +136,16 @@ def _ask(stack, query: str, top_k: Optional[int]) -> QueryResponse:
         retried = True
         wider_results = stack.retriever.retrieve_hybrid(query, top_k=stack.retriever.top_k * 3)
         wider_reranked = stack.reranker.rerank(query, wider_results, top_k=effective_top_k * 2)
-        wider_response, wider_citation_check, wider_confidence = _generate_and_check(stack, query, wider_reranked)
+        wider_response, wider_citation_check, wider_confidence, wider_conflicts = _generate_and_check(stack, query, wider_reranked)
         if wider_confidence != "insufficient_evidence":
-            response, citation_check, confidence = wider_response, wider_citation_check, wider_confidence
+            response, citation_check, confidence, conflicts = wider_response, wider_citation_check, wider_confidence, wider_conflicts
 
     return QueryResponse(
         answer=response["answer"],
         sources=response["sources"],
         confidence=confidence,
         citation_check=citation_check,
+        conflicts=conflicts,
         retrieval_retried=retried,
     )
 

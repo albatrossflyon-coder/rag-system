@@ -57,7 +57,8 @@ IMPORTANT RULES:
 2. If the context doesn't contain relevant information, say "I don't have information on this in the provided context."
 3. Cite your sources inline using [Source: filename] format.
 4. Be concise and accurate.
-5. Do not make up information."""
+5. Do not make up information.
+6. If two or more pieces of context directly disagree on the same fact (e.g. conflicting policies, prices, or dates for what looks like the same subject), flag it inline using [Conflict: brief description of what disagrees]. If the context gives dates, say which one is more current."""
 
     def generate(self, query: str, context: List[Dict[str, Any]]) -> Dict[str, Any]:
         """Generate an answer from a reranked context list."""
