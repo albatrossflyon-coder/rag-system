@@ -17,6 +17,24 @@ prioritization decision (which vertical, if any) rather than a straight build-it
 **This is next-session work.** The 9-item roadmap (BUILDLOG.md, 2026-08-17) is done, deployed, and
 verified. This file is the mapping + build order for what comes after it.
 
+## Recommended next session, in order
+
+1. **v2 Phase 2: query rewriting, query routing, context compression.** Not just "next in line" —
+   query routing is a literal prerequisite the v2 section already flagged for doing graph
+   retrieval and multi-hop *right* later (a router to decide *when* graph retrieval helps, instead
+   of assuming it always does). Building it first unblocks the bigger Phase 4 work, not just the
+   lowest-effort option. No new external dependency.
+2. **One Finance-vertical proof, not the full vertical.** Real 10-K/XBRL parsing needs actual
+   finance documents to demonstrate on, which the corpus doesn't have — same gap solved for
+   contradiction detection with the synthetic Contoso pair. Add one clearly-labeled synthetic
+   finance document (mock 10-K excerpt, a real table) and build **table-matrix extraction**
+   specifically: the most tractable of the four Finance items, and the one that's actually visible
+   in an answer rather than invisible plumbing. Ties directly to the 2026-08-17 Finance Innovation
+   Hub application without committing to the other five verticals or the rest of Finance's scope.
+
+Everything else in this file (the rest of v2's Phase 2-6, and all of v3) stays mapped and ready,
+picked up in whatever order makes sense once these two land.
+
 ---
 
 ## Already built (verified against real code, not assumed)
