@@ -36,6 +36,7 @@ else:
         collection_name="personal_corpus",
         use_cohere=bool(settings.cohere_api_key),
         use_pinecone=settings.deployment_env == "production",
+        active_focus_topics=[topic.strip() for topic in settings.active_focus_topics.split(",") if topic.strip()],
     )
     agent = build_agent(
         personal.retriever,

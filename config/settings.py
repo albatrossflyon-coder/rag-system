@@ -41,6 +41,10 @@ if BaseSettings is not None:
         # Retrieval Config
         retrieval_top_k: int = 10
         rerank_top_k: int = 5
+        # Comma-separated, not a JSON list -- meant to be hand-edited as priorities shift,
+        # not redeployed. Only applied to the personal corpus (see api/main.py); the public
+        # demo never boosts content toward Chris's own current focus.
+        active_focus_topics: str = "job search,rag-system"
 
         # Chunking Config
         chunk_max_tokens: int = 1024
@@ -97,6 +101,7 @@ else:
 
             self.retrieval_top_k: int = get_value("RETRIEVAL_TOP_K", 10, int)
             self.rerank_top_k: int = get_value("RERANK_TOP_K", 5, int)
+            self.active_focus_topics: str = get_value("ACTIVE_FOCUS_TOPICS", "job search,rag-system")
             self.chunk_max_tokens: int = get_value("CHUNK_MAX_TOKENS", 1024, int)
             self.chunk_overlap: int = get_value("CHUNK_OVERLAP", 100, int)
 

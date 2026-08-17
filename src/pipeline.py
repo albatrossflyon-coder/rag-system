@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Any, Dict, NamedTuple
+from typing import Any, Dict, List, NamedTuple, Optional
 
 
 class RagStack(NamedTuple):
@@ -18,11 +18,15 @@ class RagStack(NamedTuple):
 
 
 def build_rag_stack(corpus_path: Path, top_k: int, rerank_top_k: int, chunk_size: int, chunk_overlap: int,
-                     collection_name: str, use_cohere: bool = False, use_pinecone: bool = False) -> RagStack:
+                     collection_name: str, use_cohere: bool = False, use_pinecone: bool = False,
+                     active_focus_topics: Optional[List[str]] = None) -> RagStack:
     """Build one independent loader/chunker/retriever/reranker/generator set for a given corpus.
 
     collection_name must be unique per stack -- two stacks sharing a Chroma
     collection name will delete/recreate each other's vector index on startup.
+
+    active_focus_topics personalizes ranking toward whatever the caller currently cares about --
+    omit it (or pass None) for a stack that shouldn't be personalized, e.g. the public demo.
     """
     from src.ingestion import CorpusLoader, SemanticChunker
     from src.reranking import CrossEncoderReranker
@@ -31,7 +35,9 @@ def build_rag_stack(corpus_path: Path, top_k: int, rerank_top_k: int, chunk_size
 
     loader = CorpusLoader(corpus_path=corpus_path)
     chunker = SemanticChunker(chunk_size=chunk_size, overlap=chunk_overlap)
-    retriever = HybridRetriever(top_k=top_k, use_pinecone=use_pinecone, collection_name=collection_name)
+    retriever = HybridRetriever(
+        top_k=top_k, use_pinecone=use_pinecone, collection_name=collection_name, active_focus_topics=active_focus_topics
+    )
     reranker = CrossEncoderReranker(use_cohere=use_cohere)
     generator = ClaudeGenerator()
     return RagStack(loader, chunker, retriever, reranker, generator, new_pipeline_state())

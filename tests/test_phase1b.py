@@ -79,6 +79,21 @@ class Phase1BPipelineTests(unittest.TestCase):
         self.assertIn(1, restricted)
         self.assertNotIn(5, restricted)
 
+    def test_personalization_boosts_matching_content(self):
+        retriever = HybridRetriever(top_k=5, collection_name="test_personalization_1", active_focus_topics=["job search"])
+        boosted = retriever._personalization_multiplier("job-hunter.md", "Notes on job search strategy.")
+        neutral = retriever._personalization_multiplier("recipes.md", "How to bake bread.")
+        self.assertGreater(boosted, 1.0)
+        self.assertEqual(neutral, 1.0)
+
+    def test_personalization_is_case_insensitive(self):
+        retriever = HybridRetriever(top_k=5, collection_name="test_personalization_2", active_focus_topics=["RAG-System"])
+        self.assertGreater(retriever._personalization_multiplier("readme.md", "notes about rag-system internals"), 1.0)
+
+    def test_no_active_topics_means_no_boost(self):
+        retriever = HybridRetriever(top_k=5, collection_name="test_personalization_3")
+        self.assertEqual(retriever._personalization_multiplier("job-hunter.md", "job search strategy"), 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()

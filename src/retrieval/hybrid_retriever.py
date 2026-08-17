@@ -36,13 +36,25 @@ AUTHORITY_DISCOUNT = 0.85
 # unrelated document, even if that one chunk individually scores well.
 TOP_N_DOCUMENTS = 3
 
+# Personalized retrieval: boost chunks whose source or content mentions one of the caller's
+# current-focus topics. Deliberately a keyword match against real text, not a topic-classifier
+# model -- same "boring over clever" choice as the rest of this file's scoring multipliers.
+PERSONALIZATION_BOOST = 1.15
+
 
 class HybridRetriever:
     """Combine BM25 lexical retrieval with real semantic (embedding) search."""
 
-    def __init__(self, top_k: int = 5, use_pinecone: bool = False, collection_name: str = "rag_corpus"):
+    def __init__(
+        self,
+        top_k: int = 5,
+        use_pinecone: bool = False,
+        collection_name: str = "rag_corpus",
+        active_focus_topics: Optional[List[str]] = None,
+    ):
         self.top_k = top_k
         self.use_pinecone = use_pinecone
+        self.active_focus_topics = [topic.lower() for topic in (active_focus_topics or [])]
         self.documents: List[Dict[str, Any]] = []
         self.doc_term_counts: List[Counter[str]] = []
         self.doc_lengths: List[int] = []
@@ -104,6 +116,12 @@ class HybridRetriever:
     @staticmethod
     def _authority_multiplier(source: str) -> float:
         return AUTHORITY_DISCOUNT if source in LOW_AUTHORITY_SOURCES else 1.0
+
+    def _personalization_multiplier(self, source: str, content: str) -> float:
+        if not self.active_focus_topics:
+            return 1.0
+        haystack = f"{source} {content}".lower()
+        return PERSONALIZATION_BOOST if any(topic in haystack for topic in self.active_focus_topics) else 1.0
 
     def _restrict_to_top_documents(self, ranked_indices: List[int], scores: Dict[int, float], effective_top_k: int) -> List[int]:
         """Keep only chunks whose source is among the top-ranked documents (by that document's
@@ -168,8 +186,10 @@ class HybridRetriever:
         for index in rrf_scores:
             document = self.documents[index]
             modified_at = document.get("metadata", {}).get("modified_at")
+            source = document.get("source", "")
             rrf_scores[index] *= self._recency_multiplier(modified_at)
-            rrf_scores[index] *= self._authority_multiplier(document.get("source", ""))
+            rrf_scores[index] *= self._authority_multiplier(source)
+            rrf_scores[index] *= self._personalization_multiplier(source, document.get("content", ""))
 
         fused_ranking = sorted(rrf_scores, key=lambda index: rrf_scores[index], reverse=True)
         fused_ranking = self._restrict_to_top_documents(fused_ranking, rrf_scores, effective_top_k)

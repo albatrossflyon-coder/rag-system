@@ -230,4 +230,20 @@ Extends `eval_benchmark.py` with the cheap, no-new-dependency metrics from ChatG
 - WITHOUT hierarchy (flat): `mcp-protocol.md, job-hunter.md, superintendent-mcp.md, chris-background-and-skills.md, job-hunter.md`
 - Real, confirmed difference: flat ranking lets a 4th document's isolated chunk crowd in; hierarchical ranking gives that slot to another chunk from an already-established top document instead.
 
-**Status**: done, scanned clean, tested (isolated unit test + real A/B on live corpus), demoable with real before/after. Not yet committed or redeployed.
+**Status**: done, scanned clean, tested (isolated unit test + real A/B on live corpus), demoable with real before/after. Committed and pushed (`cc64f84`, remote-verified).
+
+## Session — 2026-08-17 01:35 PM CDT (TIC 2) — "Rolls-Royce RAG" item 6: personalized retrieval
+
+**Scope decided with Chris before building** -- this item was flagged as weakest-fit when the roadmap was first scoped. Two real options: (a) a hand-edited list of Chris's current active-focus topics, boosting matching content -- same mechanism as the existing recency/authority multipliers, just pointed at what he says matters right now; (b) per-request context from the API caller. Went with (a) -- (b) would ship as plumbing with no real caller, since no frontend field exists to set it yet.
+
+**Changed**: `config/settings.py` -- new `active_focus_topics: str` (comma-separated, hand-edited by design, not JSON -- meant to be tweaked as priorities shift, not redeployed), default `"job search,rag-system"` (Chris's real current focus). `src/retrieval/hybrid_retriever.py` -- new `PERSONALIZATION_BOOST = 1.15` constant and `_personalization_multiplier()`, a keyword match against source+content (case-insensitive), applied alongside the existing recency/authority multipliers. `src/pipeline.py`/`api/main.py` -- threaded through `build_rag_stack`, applied only to the personal stack; the public demo stack never receives it, since boosting toward Chris's own focus makes no sense for a random visitor querying public job postings.
+
+**Step 3 (Scan)**: semgrep fallback -- no findings.
+
+**Step 4 (Test, TDD)**: 3 new isolated unit tests (boost applies to matching content, no-op when no topics configured, case-insensitive matching). Full suite: 30/30.
+
+**Real end-to-end verification, A/B on the actual personal corpus** -- same query, same index, only difference is `active_focus_topics`:
+- WITHOUT: `job-hunter-leads.json#24` (0.0355) ranks #1, `vault/job-hunter.md` (0.0337) ranks #3
+- WITH `active_focus_topics=["job search"]`: `vault/job-hunter.md` boosted to 0.0387, takes #1, displacing what would have ranked first
+
+**Status**: done, scanned clean, tested, real measured ranking shift proven. Not yet committed or redeployed.
