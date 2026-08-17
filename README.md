@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/landing-page.png" alt="rag-system landing page — a RAG system that shows its work, with a live pipeline mockup that highlights the file and description matching the current retrieval stage" width="100%"/>
+  <img src="docs/landing-page-demo.gif" alt="rag-system landing page — a RAG system that shows its work, with a live pipeline mockup that highlights the matching file and description as it types through each retrieval stage" width="100%"/>
 </p>
 
 A grounded retrieval-augmented generation system that started as a general-purpose RAG pipeline and grew into a real agent: it answers questions, ranks live-scraped job leads, and drafts cover letters — all sourced only from a private corpus, with citations, never invented.
