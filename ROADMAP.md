@@ -1,4 +1,4 @@
-# Roadmap — v2 ("Best RAG System Out There")
+# Roadmap — v3 ("Best RAG System Out There")
 
 Source: Chris pasted a two-pass ChatGPT research report (2026-08-17, after the 9-item "Rolls-Royce
 RAG" roadmap shipped) benchmarking commercial platforms (Azure AI Search, Bedrock Knowledge Bases,
@@ -6,6 +6,13 @@ Vertex AI RAG Engine, OpenAI Vector Stores, Pinecone, Elastic, Databricks, Weavi
 Cohere) plus recent OSS/research (GraphRAG, LightRAG, GRADRAG) against what we'd already built.
 Verdict: not missing an obvious category, but real gaps exist. Chris's direction: build all of it,
 no time constraint — "I want to have the best rag system out there."
+
+A third pass (same day, from Jim) added cutting-edge architectural techniques (ColPali, RAPTOR,
+HippoRAG, Self-RAG/CRAG) plus deep feature lists for 6 industry verticals (Tech, Oil & Gas,
+Healthcare, Pharma, Finance, Real Estate/AEC) — see [v3 addition](#v3-addition-industry-verticals--cutting-edge-architecture)
+below. Unlike passes 1-2, almost none of this overlaps with what's built; it's genuinely net-new,
+and most of it is industry-specific rather than general RAG capability, so it needs a
+prioritization decision (which vertical, if any) rather than a straight build-it-all queue.
 
 **This is next-session work.** The 9-item roadmap (BUILDLOG.md, 2026-08-17) is done, deployed, and
 verified. This file is the mapping + build order for what comes after it.
@@ -108,3 +115,73 @@ and doesn't require new external dependencies. Phase 4's graph-as-parallel-path 
 work are the biggest lifts and depend on Phase 2's router existing first (no point building three
 retrieval paths without something to route between them). Phase 6 (permissions/tenancy/audit) only
 matters once there's a real multi-user reason to need it — revisit when that's true, not before.
+
+---
+
+## v3 addition: industry verticals + cutting-edge architecture
+
+Checked honestly against the real codebase, same as passes 1-2 — near-zero overlap. This is
+almost entirely net-new, and it's a different *kind* of work than everything above: passes 1-2
+were general RAG capability (useful regardless of who uses the system); this pass is either
+research-frontier technique (real effort, uncertain payoff for a corpus this size, same caution
+already applied to GraphRAG/hierarchical in the original 9-item roadmap) or deeply
+industry-specific (only valuable if that industry is actually a real target).
+
+### Architectural & algorithmic additions
+
+| Technique | What it does | Status | Note |
+|---|---|---|---|
+| ColPali / ColBERT (vision-native page retrieval) | Embeds document *pages* as images via a VLM, skipping OCR/parsing entirely | Not built | Corpus is plain text/JSON — no scanned/complex-layout documents exist to benefit from this yet |
+| RAPTOR (hierarchical tree indexing) | Recursively clusters chunks, generates abstractive summaries at parent nodes | Not built | Different from our hierarchical retrieval (item 5) — ours ranks docs-then-chunks, RAPTOR builds a real summary tree for corpus-wide questions ("what are the overarching risks across 50 manuals") |
+| HippoRAG (associative memory / personalized PageRank) | Multi-hop concept discovery over a knowledge graph, without LLM agent loops | Not built | Our `knowledge_graph.py` is a simple bipartite entity-document boost, not PageRank-style multi-hop traversal |
+| Self-RAG / CRAG (reflection tokens, adaptive fallback) | Model emits `[Retrieve]`/`[IsRel]`/`[IsSup]` tokens, or falls back to external search on low relevance | Partial analog | The sufficiency-retry mechanism (widen + retry on `insufficient_evidence`) is conceptually similar to CRAG's low-relevance fallback, but not implemented via reflection tokens, and there's no external web-search fallback (deliberately scoped out of item 9) |
+| Zero-trust governance proxy (in-flight PII/PHI redaction, RBAC, hash-chained audit) | Policy layer between retrieval and the LLM | Not built | Same gap already flagged as Phase 6 (permission-aware retrieval) in the v2 section above, now with a concrete mechanism (proxy layer) instead of just "permissions, somehow" |
+| KV-cache / prompt-caching reuse | Reuses the model's cached context across repeated queries over stable documents | Not built | Real, cheap latency/cost win if the underlying provider supports prompt caching — worth checking before anything else in this section, since it's infrastructure, not a new capability |
+
+### Industry verticals
+
+None of these are built. Each vertical is its own real scope — listed here for reference, not
+queued as work, until Chris picks which (if any) are worth building toward:
+
+**1. Technology & Software Engineering** — AST-based code chunking (function/class/module
+boundaries, not line counts), symbol/call-graph indexing across a repo, git diff/commit-lineage
+filtering, sandboxed code execution to verify retrieved code blocks against real tests.
+
+**2. Petrochemical, Oil & Gas, Heavy Industrial** — P&ID/CAD vectorization (computer vision on
+piping diagrams into entity-relationship graphs), asset-tree/tag-ID indexing (`VALVE-104B` etc.),
+engineering unit normalization (PSI vs. Bar), HAZOP/OSHA/API regulatory cross-referencing.
+
+**3. Healthcare & Clinical Medicine** — clinical terminology grounding (SNOMED CT/ICD-10/RxNorm),
+automated PHI/HIPAA de-identification, longitudinal patient-timeline ordering, guideline
+verification against PubMed/UpToDate.
+
+**4. Pharmaceuticals & Life Sciences** — SMILES/InChI molecular vectorization, clinical-trial
+inclusion/exclusion criteria extraction, patent claims hierarchy (independent vs. dependent).
+
+**5. Finance, FinTech & Banking** — XBRL/table-matrix extraction from 10-K/10-Q filings without
+destroying row/column structure, point-in-time indexing (prevents lookahead bias in backtesting),
+deterministic arithmetic validation (Assets = Liabilities + Equity, checked before context
+injection), regulatory cryptographic lineage (chunk offsets + model hashes for SEC audits).
+
+**6. Real Estate & AEC** — BIM/IFC 3D model metadata extraction into spatial indices, hierarchical
+lease-clause navigation (document -> category -> micro-clause), geospatial/zoning filtering,
+subcontract scope-matrix comparison across trades.
+
+### Why Finance is worth naming specifically
+
+Chris applied to a Forward Deployed Automation Developer role (Finance Innovation Hub, via US Tech
+Solutions) on 2026-08-17 — same day this list arrived. The Finance vertical's items (XBRL
+extraction, point-in-time indexing, deterministic arithmetic validation, audit lineage) map
+directly onto that application's own language ("governance," "audit requirements," "enterprise
+controls"), in a way the other five verticals don't connect to anything currently in motion. Not a
+decision to build it — just the one vertical here with a concrete, present reason over the other
+five, if a prioritization call has to be made.
+
+### Suggested handling
+
+Don't fold this into the Phase 1-6 queue above — it's structurally different work. If Chris wants
+to build toward a vertical, that's its own scoping conversation (own spec, own effort estimate),
+same discipline the knowledge-state agent (item 9) went through before building. The architectural
+techniques (RAPTOR, HippoRAG, ColPali) are worth a from-scratch cost/benefit pass each, not a
+blanket "yes" — same caution already applied to GraphRAG in the v2 section: real research, mixed
+results depending on corpus and query type, not automatically better.
