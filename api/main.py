@@ -15,22 +15,30 @@ from src.verification import verify_citations, assess_confidence
 from config.settings import settings
 
 # Personal stack: Chris's real corpus (data/corpus/) -- /ask and /chat.
-personal = build_rag_stack(
-    corpus_path=settings.corpus_path,
-    top_k=max(settings.retrieval_top_k, 15),  # agent (rank/draft) needs a wider candidate pool than plain /ask
-    rerank_top_k=settings.rerank_top_k,
-    chunk_size=settings.chunk_max_tokens,
-    chunk_overlap=settings.chunk_overlap,
-    collection_name="personal_corpus",
-    use_cohere=bool(settings.cohere_api_key),
-    use_pinecone=settings.deployment_env == "production",
-)
-agent = build_agent(
-    personal.retriever,
-    personal.reranker,
-    rerank_top_k=settings.rerank_top_k,
-    leads_path=settings.corpus_path / "job-hunter-leads.json",
-)
+# Skipped entirely (not just left unbootstrapped) in public deployments: constructing
+# it loads a second copy of the embedding model into memory for a stack whose routes
+# are already 404-gated below and can never be reached, which is real memory a
+# resource-constrained public instance can't spare.
+if settings.public_deployment:
+    personal = None
+    agent = None
+else:
+    personal = build_rag_stack(
+        corpus_path=settings.corpus_path,
+        top_k=max(settings.retrieval_top_k, 15),  # agent (rank/draft) needs a wider candidate pool than plain /ask
+        rerank_top_k=settings.rerank_top_k,
+        chunk_size=settings.chunk_max_tokens,
+        chunk_overlap=settings.chunk_overlap,
+        collection_name="personal_corpus",
+        use_cohere=bool(settings.cohere_api_key),
+        use_pinecone=settings.deployment_env == "production",
+    )
+    agent = build_agent(
+        personal.retriever,
+        personal.reranker,
+        rerank_top_k=settings.rerank_top_k,
+        leads_path=settings.corpus_path / "job-hunter-leads.json",
+    )
 
 # Demo stack: real public job postings only (data/corpus-demo/), completely separate
 # in-memory state from `personal` above -- /demo/ask can never see personal data.
