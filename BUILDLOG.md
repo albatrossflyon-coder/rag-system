@@ -177,4 +177,18 @@ Chris pulled the original ChatGPT-sourced "advanced RAG" list from the raw sessi
 - `parse_conflicts()` correctly extracted the flagged conflict text.
 - Citations correctly differentiated staleness per posting: `#29` (Jan 2026, ~200 days old) → `stale: True`; `#30` (July 2026, ~20 days old) → `stale: False`.
 
-**Status**: done, scanned (semgrep fallback), tested (TDD + real end-to-end run against the live free-tier model), demoable. `CorpusLoader` source-granularity fix benefits every JSON-sourced record in both corpora, not just this feature. Not yet committed or redeployed to Fly — next up is item 3 (wire both new signals into the 5-state confidence model), then a batched redeploy.
+**Status**: done, scanned (semgrep fallback), tested (TDD + real end-to-end run against the live free-tier model), demoable. `CorpusLoader` source-granularity fix benefits every JSON-sourced record in both corpora, not just this feature. Committed and pushed (`69d06da`, remote-verified).
+
+## Session — 2026-08-17 12:38 PM CDT (TIC 2) — "Rolls-Royce RAG" item 3: 5-state confidence model
+
+Wires items 1 and 2 into the confidence state, as planned when the roadmap was reordered (this couldn't come first — it needed both detectors to exist).
+
+**Changed**: `src/verification/confidence.py` — `assess_confidence()` gained an optional `conflicts` parameter and two new return states: `conflicting_evidence` (any detected conflict) and `stale_evidence` (every citation for the answer is stale, and there's no conflict already claiming the state). Precedence: `insufficient_evidence` > `conflicting_evidence` > `stale_evidence` > citation-flagged `medium_confidence` > score/source-count-based high/medium. Removed the module's own ponytail comment claiming only 3 states, since it's no longer true. Wired the new `conflicts` argument through both real callers (`api/main.py`, `eval_benchmark.py`).
+
+**Step 3 (Scan)**: semgrep fallback (vuln-hunter's backend still down on the same model-access error as item 2) — no findings.
+
+**Step 4 (Test, TDD)**: 5 new tests written first and confirmed failing (2 `TypeError`/`AssertionError` before implementing), covering both new states plus precedence (conflict beats staleness, mixed staleness doesn't false-trigger). Full suite: 24/24.
+
+**Real end-to-end verification**: re-ran the same live Contoso Robotics query against the real free-tier model — `assess_confidence` now correctly returns `conflicting_evidence` instead of the generic `medium_confidence` it would have returned before this change.
+
+**Status**: done, scanned clean, tested (TDD + live verification), all 3 of the "dependency chain" items (freshness flag, contradiction detection, 5-state confidence) now complete and demoable together. Not yet committed.

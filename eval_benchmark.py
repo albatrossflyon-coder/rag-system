@@ -17,7 +17,7 @@ to produce them.
 import time
 from typing import Any, Dict, List
 
-from src.verification import assess_confidence, verify_citations
+from src.verification import assess_confidence, parse_conflicts, verify_citations
 
 BENCHMARK: List[Dict[str, str]] = [
     {"query": "What resume personas does job-hunter use?", "expected_source": "job-hunter.md"},
@@ -39,7 +39,8 @@ def run_benchmark(stack) -> Dict[str, Any]:
         reranked = stack.reranker.rerank(case["query"], retrieved, top_k=settings.rerank_top_k)
         response = stack.generator.generate(case["query"], reranked)
         citation_check = verify_citations(response["answer"], reranked)
-        confidence = assess_confidence(response["answer"], reranked, citation_check)
+        conflicts = parse_conflicts(response["answer"])
+        confidence = assess_confidence(response["answer"], reranked, citation_check, conflicts)
         elapsed = time.monotonic() - start
 
         retrieved_sources = {doc.get("source", "") for doc in reranked}

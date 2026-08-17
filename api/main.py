@@ -111,8 +111,8 @@ async def startup_event():
 def _generate_and_check(stack, query: str, reranked: list):
     response = stack.generator.generate(query, reranked)
     citation_check = verify_citations(response["answer"], reranked)
-    confidence = assess_confidence(response["answer"], reranked, citation_check)
     conflicts = parse_conflicts(response["answer"])
+    confidence = assess_confidence(response["answer"], reranked, citation_check, conflicts)
     return response, citation_check, confidence, conflicts
 
 

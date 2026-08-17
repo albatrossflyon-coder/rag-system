@@ -104,6 +104,40 @@ class ConfidenceTests(unittest.TestCase):
         )
         self.assertEqual(confidence, "medium_confidence")
 
+    def test_detected_conflict_returns_conflicting_evidence(self):
+        confidence = assess_confidence(
+            "answer with a conflict",
+            [{"source": "a.md", "rerank_score": 0.9}],
+            {"flagged": [], "citations": [{"stale": False}]},
+            conflicts=["remote policy changed"],
+        )
+        self.assertEqual(confidence, "conflicting_evidence")
+
+    def test_all_stale_citations_return_stale_evidence(self):
+        confidence = assess_confidence(
+            "some answer",
+            [{"source": "a.md", "rerank_score": 0.9}],
+            {"flagged": [], "citations": [{"stale": True}, {"stale": True}]},
+        )
+        self.assertEqual(confidence, "stale_evidence")
+
+    def test_mixed_staleness_does_not_trigger_stale_evidence(self):
+        confidence = assess_confidence(
+            "some answer",
+            [{"source": "a.md", "rerank_score": 0.9}, {"source": "b.md", "rerank_score": 0.9}],
+            {"flagged": [], "citations": [{"stale": True}, {"stale": False}]},
+        )
+        self.assertNotEqual(confidence, "stale_evidence")
+
+    def test_conflict_takes_priority_over_staleness(self):
+        confidence = assess_confidence(
+            "some answer",
+            [{"source": "a.md", "rerank_score": 0.9}],
+            {"flagged": [], "citations": [{"stale": True}]},
+            conflicts=["remote policy changed"],
+        )
+        self.assertEqual(confidence, "conflicting_evidence")
+
 
 if __name__ == "__main__":
     unittest.main()
