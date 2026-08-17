@@ -246,4 +246,20 @@ Extends `eval_benchmark.py` with the cheap, no-new-dependency metrics from ChatG
 - WITHOUT: `job-hunter-leads.json#24` (0.0355) ranks #1, `vault/job-hunter.md` (0.0337) ranks #3
 - WITH `active_focus_topics=["job search"]`: `vault/job-hunter.md` boosted to 0.0387, takes #1, displacing what would have ranked first
 
-**Status**: done, scanned clean, tested, real measured ranking shift proven. Not yet committed or redeployed.
+**Status**: done, scanned clean, tested, real measured ranking shift proven. Committed and pushed (`683391f`, remote-verified).
+
+## Session — 2026-08-17 01:42 PM CDT (TIC 2) — "Rolls-Royce RAG" item 7: learning from failed searches
+
+**Design decision**: ChatGPT's original description assumes a human follow-up signal (a user keeps re-asking until the right document surfaces). This system has no UI for that kind of explicit feedback. But the sufficiency-retry mechanism (shipped earlier this session) already computes the honest equivalent: a query that came back `insufficient_evidence` on the first pass, then resolved on the widened retry, IS a real "first attempt missed, wider one found it" signal -- reused it instead of inventing a fake one.
+
+**Added**: `src/retrieval/feedback_store.py` (new module) -- `FeedbackStore`, a flat JSON-backed log of `(query, resolved_sources)` pairs from real retry outcomes, matched against new queries via embedding cosine similarity (threshold 0.85, reusing the same embedding infra as the rest of retrieval -- no new model, no new dependency). `src/retrieval/hybrid_retriever.py` -- new `FEEDBACK_BOOST = 1.1` multiplier, applied alongside the existing recency/authority/personalization multipliers when a chunk's source was previously found to resolve a similar failed query. `src/pipeline.py`/`api/main.py` -- threaded through `build_rag_stack` (new `feedback_store_path` param), wired only into the personal stack (the public demo stays stateless -- anonymous one-off visitors, no reason to persist or share learned state across sessions). Recording happens in `_ask`'s existing retry block, right where a retry's success is already detected.
+
+**Step 3 (Scan)**: semgrep fallback -- no findings.
+
+**Step 4 (Test, TDD)**: new `tests/test_feedback_store.py`, 5 tests covering empty-store behavior, real similarity matching (via real embeddings, not mocked), dissimilarity rejection, cross-instance persistence, and the no-sources no-op case. Full suite: 35/35.
+
+**Real end-to-end verification** against the actual personal corpus -- not simulated: indexed the real corpus, ran a real query, recorded a resolution the way the retry path actually would, re-ran the same query on the same retriever instance:
+- BEFORE: `chris-background-and-skills.md` doesn't make the top-5 at all for "What resume personas does job-hunter use?"
+- AFTER recording that a past retry resolved this exact query via that source: it's boosted in (0.0359, vs. would-be #5's 0.0334), genuinely changing the returned result set, not just internal scores.
+
+**Status**: done, scanned clean, tested (TDD + real end-to-end proof), demoable. Not yet committed or redeployed.

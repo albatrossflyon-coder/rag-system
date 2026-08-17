@@ -12,6 +12,7 @@ venv/
 *.log
 data/vectors/
 data/.chroma_cache/
+data/.retrieval_feedback.json
 data/corpus/*.pdf
 notebooks/.ipynb_checkpoints/
 .pytest_cache/

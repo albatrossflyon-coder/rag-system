@@ -19,7 +19,8 @@ class RagStack(NamedTuple):
 
 def build_rag_stack(corpus_path: Path, top_k: int, rerank_top_k: int, chunk_size: int, chunk_overlap: int,
                      collection_name: str, use_cohere: bool = False, use_pinecone: bool = False,
-                     active_focus_topics: Optional[List[str]] = None) -> RagStack:
+                     active_focus_topics: Optional[List[str]] = None,
+                     feedback_store_path: Optional[Path] = None) -> RagStack:
     """Build one independent loader/chunker/retriever/reranker/generator set for a given corpus.
 
     collection_name must be unique per stack -- two stacks sharing a Chroma
@@ -27,16 +28,22 @@ def build_rag_stack(corpus_path: Path, top_k: int, rerank_top_k: int, chunk_size
 
     active_focus_topics personalizes ranking toward whatever the caller currently cares about --
     omit it (or pass None) for a stack that shouldn't be personalized, e.g. the public demo.
+
+    feedback_store_path, if given, builds a FeedbackStore backing learning-from-failed-searches
+    for this stack. Omit for a stack that shouldn't accumulate cross-session state, e.g. the
+    public demo (anonymous one-off visitors, no reason to persist or share learned state).
     """
     from src.ingestion import CorpusLoader, SemanticChunker
     from src.reranking import CrossEncoderReranker
-    from src.retrieval import HybridRetriever
+    from src.retrieval import FeedbackStore, HybridRetriever
     from src.generation import ClaudeGenerator
 
     loader = CorpusLoader(corpus_path=corpus_path)
     chunker = SemanticChunker(chunk_size=chunk_size, overlap=chunk_overlap)
+    feedback_store = FeedbackStore(feedback_store_path) if feedback_store_path else None
     retriever = HybridRetriever(
-        top_k=top_k, use_pinecone=use_pinecone, collection_name=collection_name, active_focus_topics=active_focus_topics
+        top_k=top_k, use_pinecone=use_pinecone, collection_name=collection_name,
+        active_focus_topics=active_focus_topics, feedback_store=feedback_store,
     )
     reranker = CrossEncoderReranker(use_cohere=use_cohere)
     generator = ClaudeGenerator()

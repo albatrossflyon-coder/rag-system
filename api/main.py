@@ -37,6 +37,7 @@ else:
         use_cohere=bool(settings.cohere_api_key),
         use_pinecone=settings.deployment_env == "production",
         active_focus_topics=[topic.strip() for topic in settings.active_focus_topics.split(",") if topic.strip()],
+        feedback_store_path=settings.corpus_path.parent / ".retrieval_feedback.json",
     )
     agent = build_agent(
         personal.retriever,
@@ -140,6 +141,11 @@ def _ask(stack, query: str, top_k: Optional[int]) -> QueryResponse:
         wider_response, wider_citation_check, wider_confidence, wider_conflicts = _generate_and_check(stack, query, wider_reranked)
         if wider_confidence != "insufficient_evidence":
             response, citation_check, confidence, conflicts = wider_response, wider_citation_check, wider_confidence, wider_conflicts
+            # Learning from failed searches: the first pass genuinely missed, the wider one
+            # found it -- remember which source(s) actually answered so a similar future
+            # query can be boosted toward them directly instead of needing its own retry.
+            if stack.retriever.feedback_store:
+                stack.retriever.feedback_store.record_resolution(query, wider_response["sources"])
 
     return QueryResponse(
         answer=response["answer"],
