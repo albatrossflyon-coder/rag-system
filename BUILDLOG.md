@@ -122,6 +122,8 @@ What started as a Phase-1 RAG query tool ("rag-system") is now "AI Job-Hunter Co
 
 **Also shipped this session, same public-deploy effort**: `PUBLIC_DEPLOYMENT` env-gated `/ask`/`/chat`/`/eval/run`/`/metrics` (404 when set, personal RAG stack + LangGraph agent never constructed — not just left unbootstrapped, so nothing to leak even if a route gate were ever bypassed); `NEXT_PUBLIC_DEMO_ONLY` frontend flag (Personal/Public Demo toggle replaced with a static badge on the public site, no dead tab); an isolated `rag-system-demo-proxy` (separate repo, CLIProxyAPI, its own dedicated OpenRouter key never shared with any other tool) now live on Render, verified end-to-end with a real Anthropic-format request; cross-pane IDE-mockup highlighting on the landing page hero, dark-theme consistency fix, orange CTA buttons matching the hero, README GIF banner replacing a static screenshot and then a generic capsule-render banner before that.
 
+**Status**: root cause fixed, verified twice over (WSL2 + full test suite), signed off by Chris. Deploying to Fly.io now to confirm end-to-end on the actual target host, not just WSL2.
+
 ## Session — 2026-08-17 11:35 AM CDT (TIC 2) — redundant embedding recomputation fixed (real query latency was 3m53s on Fly)
 
 **What broke**: a real `/demo/ask` query against the live Fly.io deployment took 3 minutes 53 seconds — confirmed not a Render-proxy or generation-call problem (that leg tested at 1.5s directly). Flagged as an open item at last session's close: "needs dedicated-CPU hosting or real profiling of the embed-call count."
@@ -134,6 +136,10 @@ What started as a Phase-1 RAG query tool ("rag-system") is now "AI Job-Hunter Co
 
 **Step 4 (Test)**: all 14 existing tests pass unmodified (`tests/test_bootstrap.py`, `tests/test_phase1b.py`, `tests/test_verification.py`).
 
-**Status**: code fix complete, scanned clean, tested green, signed off by Chris. Redeploying to Fly.io next to measure real `/demo/ask` latency against the 3m53s baseline.
+**Redeployed and measured**: `flyctl deploy` to `rag-system-backend`, confirmed remote SHA matched before deploying (`b321d80`, via `gh api`). Two real `/demo/ask` queries against the live cold-started machine:
+- "What remote software engineering roles are available and what do they pay?" — **1m19s**, correct grounded answer, citation verified (similarity 0.877).
+- "Which companies are hiring for design roles?" — **59s**, correct grounded answer, citation verified (similarity 0.817).
 
-**Status**: root cause fixed, verified twice over (WSL2 + full test suite), signed off by Chris. Deploying to Fly.io now to confirm end-to-end on the actual target host, not just WSL2.
+Both real numbers, not estimates — down from last night's measured 3m53s (233s) baseline to ~60-80s, a ~66-75% reduction, with zero hosting-tier change. Cold-start-to-reachable itself still takes ~60-90s on top of that (Fly's proxy timing out faster than the app actually boots — see LEARNINGS.md), so a first-ever visitor after idle still waits close to 2 minutes total; a warm/second query is the ~60-80s figure alone.
+
+**Status**: fixed, deployed, and verified with real measurements. Not yet fast enough to feel snappy to a cold visitor — next call is Chris's: ship as-is, or move to a dedicated-CPU host (Fly performance tier / Oracle Cloud free tier / VPS) for the remaining latency.
