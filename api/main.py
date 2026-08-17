@@ -86,7 +86,11 @@ class ChatResponse(BaseModel):
 
 @app.on_event("startup")
 async def startup_event():
-    bootstrap_local_corpus(personal.loader, personal.chunker, personal.retriever, settings.corpus_path, personal.pipeline_state)
+    # Public deployments never load Chris's personal corpus into memory at all --
+    # not just a route-level check, so there's nothing to leak even if a route's
+    # gate below were ever bypassed by a bug.
+    if not settings.public_deployment:
+        bootstrap_local_corpus(personal.loader, personal.chunker, personal.retriever, settings.corpus_path, personal.pipeline_state)
     bootstrap_local_corpus(demo.loader, demo.chunker, demo.retriever, settings.demo_corpus_path, demo.pipeline_state)
 
 
@@ -133,6 +137,8 @@ def _ask(stack, query: str, top_k: Optional[int]) -> QueryResponse:
 @app.post("/ask", response_model=QueryResponse)
 async def ask(request: QueryRequest):
     """Ask a question against Chris's real corpus; return grounded answer + sources."""
+    if settings.public_deployment:
+        raise HTTPException(status_code=404, detail="Not found")
     try:
         return _ask(personal, request.query, request.top_k)
     except ValueError as e:
@@ -159,6 +165,8 @@ async def demo_ask(request: QueryRequest):
 @app.post("/chat", response_model=ChatResponse)
 async def chat(request: QueryRequest):
     """Agentic endpoint: classifies intent (answer/rank/draft) and reasons accordingly."""
+    if settings.public_deployment:
+        raise HTTPException(status_code=404, detail="Not found")
     try:
         if not personal.pipeline_state["ready"]:
             raise HTTPException(status_code=503, detail="Corpus not yet indexed.")
@@ -177,21 +185,26 @@ async def chat(request: QueryRequest):
 @app.get("/health")
 async def health():
     """Health check."""
-    return {
-        "status": "ok" if personal.pipeline_state["ready"] and demo.pipeline_state["ready"] else "initializing",
-        "personal": {
-            "documents": personal.pipeline_state["documents"],
-            "chunks": personal.pipeline_state["chunks"],
-        },
+    personal_ready = settings.public_deployment or personal.pipeline_state["ready"]
+    response = {
+        "status": "ok" if personal_ready and demo.pipeline_state["ready"] else "initializing",
         "demo": {
             "documents": demo.pipeline_state["documents"],
             "chunks": demo.pipeline_state["chunks"],
         },
     }
+    if not settings.public_deployment:
+        response["personal"] = {
+            "documents": personal.pipeline_state["documents"],
+            "chunks": personal.pipeline_state["chunks"],
+        }
+    return response
 
 @app.get("/eval/run")
 async def eval_run():
     """Run the deterministic benchmark against the personal corpus and return real, measured metrics."""
+    if settings.public_deployment:
+        raise HTTPException(status_code=404, detail="Not found")
     if not personal.pipeline_state["ready"]:
         raise HTTPException(status_code=503, detail="Corpus not yet indexed.")
     from eval_benchmark import run_benchmark
@@ -200,6 +213,8 @@ async def eval_run():
 @app.get("/metrics")
 async def metrics():
     """Return evaluation metrics."""
+    if settings.public_deployment:
+        raise HTTPException(status_code=404, detail="Not found")
     return {
         "faithfulness_threshold": settings.eval_threshold_faithfulness,
         "relevance_threshold": settings.eval_threshold_relevance,

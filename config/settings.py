@@ -27,6 +27,7 @@ if BaseSettings is not None:
         deployment_env: str = "local"
         frontend_url: str = "http://localhost:3000"
         api_port: int = 8000
+        public_deployment: bool = False
 
         # Corpus
         corpus_path: Path = BASE_DIR / "data" / "corpus"
@@ -85,6 +86,7 @@ else:
             self.deployment_env: str = get_value("DEPLOYMENT_ENV", "local")
             self.frontend_url: str = get_value("FRONTEND_URL", "http://localhost:3000")
             self.api_port: int = get_value("API_PORT", 8000, int)
+            self.public_deployment: bool = get_value("PUBLIC_DEPLOYMENT", False, lambda v: v.lower() == "true")
 
             self.corpus_path: Path = Path(get_value("CORPUS_PATH", str(BASE_DIR / "data" / "corpus"))).resolve()
             self.demo_corpus_path: Path = Path(get_value("DEMO_CORPUS_PATH", str(BASE_DIR / "data" / "corpus-demo"))).resolve()
