@@ -77,6 +77,7 @@ class CitationRecord(BaseModel):
     exists: bool
     supported: bool
     similarity: Optional[float] = None
+    stale: bool = False
 
 class CitationCheck(BaseModel):
     checked: int

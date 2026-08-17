@@ -143,3 +143,17 @@ What started as a Phase-1 RAG query tool ("rag-system") is now "AI Job-Hunter Co
 Both real numbers, not estimates — down from last night's measured 3m53s (233s) baseline to ~60-80s, a ~66-75% reduction, with zero hosting-tier change. Cold-start-to-reachable itself still takes ~60-90s on top of that (Fly's proxy timing out faster than the app actually boots — see LEARNINGS.md), so a first-ever visitor after idle still waits close to 2 minutes total; a warm/second query is the ~60-80s figure alone.
 
 **Status**: fixed, deployed, and verified with real measurements. Not yet fast enough to feel snappy to a cold visitor — next call is Chris's: ship as-is, or move to a dedicated-CPU host (Fly performance tier / Oracle Cloud free tier / VPS) for the remaining latency.
+
+## Session — 2026-08-17 12:09 PM CDT (TIC 2) — "Rolls-Royce RAG" push: freshness flag (item 1 of 9)
+
+Chris pulled the original ChatGPT-sourced "advanced RAG" list from the raw session transcript (an earlier memory summary had undercounted it at 12 items, missing 3 real ones) and wants the full remaining gap list built out, sequenced by dependency rather than all at once. Roadmap agreed via `superpowers:brainstorming` (bounded path): freshness flag → contradiction detection → 5-state confidence (rides on both) → fuller eval metrics → hierarchical retrieval → personalized retrieval → learning from failed searches → GraphRAG → knowledge-state agent (its own architectural spec when reached).
+
+**Shipped this entry: freshness flag.** A citation's source can now be flagged `stale` if its `modified_at` is older than `STALE_THRESHOLD_DAYS` (90, matching `HybridRetriever.RECENCY_HALF_LIFE_DAYS` so the ranking boost and the stale flag agree on what "old" means). Distinct from the existing recency *ranking* boost — this is a flag surfaced to the caller, not just an internal score nudge. For the demo corpus (job postings), "stale" reads naturally as "this posting may no longer be open."
+
+**Changed**: `src/verification/citation_checker.py` (`_is_stale` helper, `modified_at_by_source` threading, `stale` key on every citation record), `api/main.py` (`CitationRecord.stale: bool`).
+
+**Step 3 (Scan)**: `vuln-hunter scan_diff` — no findings.
+
+**Step 4 (Test, TDD)**: wrote 3 new tests first (`test_old_source_is_flagged_stale`, `test_recent_source_is_not_stale`, `test_missing_modified_at_is_not_stale`), confirmed all 3 failed with `KeyError: 'stale'` before implementing, then all pass after. Full suite: 17/17.
+
+**Status**: done, scanned clean, tested (TDD), not yet committed — next up is contradiction detection (item 2), which needs a corpus decision first: Chris chose to add a deliberately conflicting synthetic pair to the demo corpus, clearly self-labeled (same precedent as `job-listings-index.md`'s existing "not real postings" disclosure), so the public demo has something real to click rather than a capability that only ever runs against the gated-off personal corpus.

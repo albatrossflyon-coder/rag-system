@@ -11,12 +11,24 @@ ever needs to be airtight: a real cross-encoder entailment model instead of cosi
 """
 
 import re
-from typing import Any, Dict, List
+import time
+from typing import Any, Dict, List, Optional
 
 from src.retrieval.vector_store import cosine_similarity, embed_texts, get_shared_embedding_model
 
 CITATION_RE = re.compile(r"\[Source:\s*([^\]]+)\]")
 SUPPORT_THRESHOLD = 0.55
+
+# Matches HybridRetriever's RECENCY_HALF_LIFE_DAYS -- same "old" cutoff for the ranking
+# boost and this flag, so a source that stops getting a recency boost also reads as stale.
+STALE_THRESHOLD_DAYS = 90
+
+
+def _is_stale(modified_at: Optional[float]) -> bool:
+    if not modified_at:
+        return False
+    age_days = (time.time() - modified_at) / 86400.0
+    return age_days > STALE_THRESHOLD_DAYS
 
 
 def _split_claims(answer: str) -> List[tuple]:
@@ -42,11 +54,15 @@ def verify_citations(answer: str, context: List[Dict[str, Any]]) -> Dict[str, An
 
     chunks_by_source: Dict[str, List[str]] = {}
     embeddings_by_source: Dict[str, List[List[float]]] = {}
+    modified_at_by_source: Dict[str, Optional[float]] = {}
     for document in context:
         source = document.get("source", "unknown")
         chunks_by_source.setdefault(source, []).append(document["content"])
         if "embedding" in document:
             embeddings_by_source.setdefault(source, []).append(document["embedding"])
+        modified_at = document.get("metadata", {}).get("modified_at")
+        if modified_at:
+            modified_at_by_source[source] = max(modified_at, modified_at_by_source.get(source, 0.0))
 
     model = get_shared_embedding_model()
     claim_texts = [claim for claim, _ in claims if claim]
@@ -64,7 +80,12 @@ def verify_citations(answer: str, context: List[Dict[str, Any]]) -> Dict[str, An
 
     for claim, source in claims:
         exists = source in chunks_by_source
-        result: Dict[str, Any] = {"claim": claim, "source": source, "exists": exists}
+        result: Dict[str, Any] = {
+            "claim": claim,
+            "source": source,
+            "exists": exists,
+            "stale": _is_stale(modified_at_by_source.get(source)) if exists else False,
+        }
 
         if not exists:
             result["supported"] = False

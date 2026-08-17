@@ -1,4 +1,5 @@
 import sys
+import time
 import unittest
 from pathlib import Path
 
@@ -32,6 +33,34 @@ class CitationCheckerTests(unittest.TestCase):
         result = verify_citations(answer, context)
         self.assertEqual(result["checked"], 1)
         self.assertFalse(result["citations"][0]["supported"])
+
+    def test_old_source_is_flagged_stale(self):
+        answer = "MCP lets models call external tools. [Source: mcp-protocol.md]"
+        old_timestamp = time.time() - (120 * 86400)  # 120 days old, past the 90-day threshold
+        context = [{
+            "source": "mcp-protocol.md",
+            "content": "The Model Context Protocol (MCP) lets AI models call external tools and data sources.",
+            "metadata": {"modified_at": old_timestamp},
+        }]
+        result = verify_citations(answer, context)
+        self.assertTrue(result["citations"][0]["stale"])
+
+    def test_recent_source_is_not_stale(self):
+        answer = "MCP lets models call external tools. [Source: mcp-protocol.md]"
+        recent_timestamp = time.time() - (5 * 86400)  # 5 days old
+        context = [{
+            "source": "mcp-protocol.md",
+            "content": "The Model Context Protocol (MCP) lets AI models call external tools and data sources.",
+            "metadata": {"modified_at": recent_timestamp},
+        }]
+        result = verify_citations(answer, context)
+        self.assertFalse(result["citations"][0]["stale"])
+
+    def test_missing_modified_at_is_not_stale(self):
+        answer = "MCP lets models call external tools. [Source: mcp-protocol.md]"
+        context = [{"source": "mcp-protocol.md", "content": "The Model Context Protocol (MCP) lets AI models call external tools and data sources."}]
+        result = verify_citations(answer, context)
+        self.assertFalse(result["citations"][0]["stale"])
 
 
 class ConfidenceTests(unittest.TestCase):
