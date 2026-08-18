@@ -301,3 +301,27 @@ Once scoped this way, item 9 -- originally flagged as "the biggest, its own arch
 - Normal answerable query -- confirmed `action: "answer"`, unchanged behavior.
 
 **Status**: done, scanned clean, tested (TDD + real end-to-end on both branches), demoable. **All 9 of 9 "Rolls-Royce RAG" roadmap items now complete.** Not yet committed or redeployed.
+
+## Session — 2026-08-17 10:15 PM CDT (TIC 2) — Fly.io cold-start bug: the demo backend could never actually finish booting
+
+**The bug Chris reported**: the public "Live Demo" backend (`rag-system-backend.fly.dev`) showed as "not deployed" when visited.
+
+**Root cause, found via `fly logs` not guessed**: `fly.toml` had `auto_stop_machines = "stop"` with `min_machines_running = 0` (scale-to-zero). Two compounding problems:
+1. No persistent Fly volume was attached, so the demo corpus's Chroma index (which the code already has a content-hash cache for -- `VectorStore.index()` in `src/retrieval/vector_store.py` -- specifically to skip re-embedding on an unchanged corpus) got wiped every time the machine's ephemeral disk reset on a stop/start cycle. Every cold start paid the full re-embed cost from scratch.
+2. Worse, genuinely fatal: Fly's own idle-detector doesn't check whether the app has actually become healthy before deciding a machine has "excess capacity" -- confirmed in the logs at `02:21:12`, it auto-stopped the machine **while it was still mid-boot**, killing the index build before it could ever complete. With `min_machines_running: 0`, a corpus expensive enough to boot slower than Fly's idle window creates a real race the app can never win on its own.
+
+**Fix**: two `fly.toml` changes.
+- `[[mounts]] source = "rag_cache" destination = "/app/data/.chroma_cache"` -- a 1GB persistent volume so the existing cache-hit logic actually gets to work across restarts, not just within a single machine's uptime.
+- `min_machines_running = 0` -> `1` -- removes the boot-kill race entirely; the app is never mid-boot when Fly's idle-detector runs. Also scaled the app down from 2 machines to 1 (`fly scale count 1`) since scale-to-zero's redundancy rationale no longer applied and 2 cold machines were compounding CPU contention on the shared-cpu-1x tier during the rebuild.
+
+**Ruled out first**: tried `auto_stop_machines = "suspend"` instead of `"stop"`, reasoning it would skip the re-embed entirely by pausing rather than destroying the VM. Made things measurably worse -- confirmed live: after a manual suspend, resume attempts failed outright ("instance refused connection" repeatedly, then "could not find a good candidate within 40 attempts", ending in a real 503) instead of the slower-but-working cold boot. uvicorn's sockets don't survive Fly's VM suspend/resume cleanly for this app. Reverted immediately; not used in the shipped fix.
+
+**Verified live, twice**:
+- First boot after the volume was created (necessarily uncached -- a fresh empty volume): eventually completed and served a real 200.
+- Manual `fly machine restart` on the fixed config: **11.9s** to a real 200 `{"status":"ok","documents":31,"chunks":308}` -- confirms the persisted cache is actually being hit now, not just present.
+
+**Step 3 (Scan)**: vuln-hunter's backend was hung on the same dead-model-reference issue documented earlier tonight (`llama-3.3-70b-versatile` no longer accessible) -- both `scan_diff` and a separate `scan_repo` (unrelated repo, same session) stalled indefinitely on the AI-triage step and had to be killed. Fell back to direct semgrep per the New Repo Security Scan Rule: `semgrep scan --config auto --config p/secrets fly.toml` -- 0 findings (expected; this is infra config, no secrets, no app code touched).
+
+**Step 4 (Test)**: no app code changed, so no new tests needed. Full existing suite re-run to confirm nothing broke: 45/45 pass.
+
+**Status**: fixed, scanned clean, tests pass, verified live twice (uncached first boot + cached fast restart). Committed and pushed.

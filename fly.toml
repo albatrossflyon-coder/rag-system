@@ -8,7 +8,11 @@ primary_region = "iad"
   force_https = true
   auto_stop_machines = "stop"
   auto_start_machines = true
-  min_machines_running = 0
+  min_machines_running = 1
+
+[[mounts]]
+  source = "rag_cache"
+  destination = "/app/data/.chroma_cache"
 
 [[vm]]
   memory = "2gb"
