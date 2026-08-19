@@ -2,9 +2,17 @@
   <img src="docs/landing-page-demo.gif" alt="rag-system landing page — a RAG system that shows its work, with a live pipeline mockup that highlights the matching file and description as it types through each retrieval stage" width="100%"/>
 </p>
 
+<p align="center">
+  <strong><a href="https://rag-system-backend.fly.dev/docs">Try It Live →</a></strong>
+  &nbsp;&middot;&nbsp;
+  <strong><a href="https://github.com/albatrossflyon-coder/rag-system">View on GitHub</a></strong>
+</p>
+
+> The buttons shown inside the GIF above are part of the mockup graphic, not a live page — use the real links directly above instead.
+
 A grounded retrieval-augmented generation system that started as a general-purpose RAG pipeline and grew into a self-evaluating knowledge engine: it answers questions, ranks live-scraped job leads, and drafts cover letters — all sourced only from a private corpus, with citations, never invented. It detects when its own sources disagree or have gone stale, learns from queries it initially failed to answer, and asks for clarification instead of guessing when it genuinely doesn't know.
 
-**Public demo API, live:** `https://rag-system-backend.fly.dev/demo/ask` — isolated corpus (real public job postings only, never the private one). No frontend deployed yet; hit it directly with the `curl` examples below.
+**Try it live:** [`/docs`](https://rag-system-backend.fly.dev/docs) is a real, interactive Swagger UI for the deployed API — click "Try it out" on any endpoint to run it against a live, isolated demo corpus (real public job postings only, never the private one). No custom frontend deployed yet, but the API itself is real and running — `curl` examples below work the same way.
 
 ---
 
