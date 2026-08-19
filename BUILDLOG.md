@@ -2,6 +2,14 @@
 
 RAG (Retrieval-Augmented Generation) system for employment and agent memory.
 
+## Tech Stack
+
+- **Languages**: Python, TypeScript
+- **Frameworks/Libraries**: FastAPI, Next.js, React
+- **Databases**: ChromaDB, Pinecone (optional cloud vector store)
+- **Cloud/Hosting**: Fly.io
+- **AI/ML**: LangGraph, MCP Protocol, Cohere (reranking), fastembed (local ONNX embeddings), Ragas (evaluation)
+
 ## What This Is
 A Python-based RAG pipeline. Ingests documents, chunks them, stores embeddings, and answers queries. Built to help Chris get hired — feeds job listings, career context, and employment history to AI agents.
 

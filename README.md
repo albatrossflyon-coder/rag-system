@@ -16,6 +16,26 @@ A grounded retrieval-augmented generation system that started as a general-purpo
 
 ---
 
+## Tech Stack
+
+<div align="center">
+
+| 🔌 AI & Protocols | 💻 Languages |
+|:---:|:---:|
+| <br><img src="https://img.shields.io/badge/LangGraph-1C3C3C?style=for-the-badge&logo=langgraph&logoColor=white" /> <img src="https://img.shields.io/badge/MCP-Model_Context_Protocol-000000?style=for-the-badge" /> <img src="https://img.shields.io/badge/Cohere-39594D?style=for-the-badge" /><br> | <br><img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" /> <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" /><br> |
+
+| 🌐 Web & Backend Frameworks | ☁️ Cloud & Hosting |
+|:---:|:---:|
+| <br><img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" /> <img src="https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" /> <img src="https://img.shields.io/badge/React-61DAFB?style=for-the-badge&logo=react&logoColor=black" /><br> | <br><img src="https://img.shields.io/badge/Fly.io-8B5CF6?style=for-the-badge&logo=flydotio&logoColor=white" /><br> |
+
+| 🗄️ Databases & Vector Search | 🧰 Dev Tools |
+|:---:|:---:|
+| <br><img src="https://img.shields.io/badge/ChromaDB-FF6F00?style=for-the-badge" /> <img src="https://img.shields.io/badge/Pinecone-000000?style=for-the-badge" /> <img src="https://img.shields.io/badge/fastembed_(ONNX)-3776AB?style=for-the-badge" /><br> | <br><img src="https://img.shields.io/badge/Ragas-8A2BE2?style=for-the-badge" /><br> |
+
+</div>
+
+---
+
 ## Architecture
 
 ```
