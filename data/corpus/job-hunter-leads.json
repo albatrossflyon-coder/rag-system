@@ -1,15 +1,5 @@
 [
   {
-    "text": "Job: Explore open roles\nCompany: Anthropic\nLocation: Remote\nSalary: Not listed\nSource: anthropic\nJob type: full-time\nScore: 92/100\nScoring rationale: Exceptional alignment with Anthropic's ecosystem; Chris has 7 Anthropic Academy certifications, production Claude Code projects, and MCP expertise that directly matches Anthropic's core platform needs.\nResume routed: claude-code-specialist\nApply URL: https://www.anthropic.com/careers/jobs\nScored on: 2026-07-05T13:10:25.423050",
-    "metadata": {
-      "company": "Anthropic",
-      "job_title": "Explore open roles",
-      "score": 92,
-      "url": "https://www.anthropic.com/careers/jobs",
-      "timestamp": "2026-07-05T13:10:25.423050"
-    }
-  },
-  {
     "text": "Job: Founding AI Engineer\nCompany: Delfino AI\nLocation: Remote\nSalary: $80K - $180K\nSource: yc-jobs\nJob type: full-time\nScore: 92/100\nScoring rationale: Excellent match\u2014founding role at YC-backed AI company aligns perfectly with Chris's agentic workflow expertise, multi-agent orchestration, and full-stack AI development capabilities; salary and remote structure meet all requirements.\nResume routed: ai-engineer\nApply URL: https://www.ycombinator.com/companies/delfino-ai/jobs/3OuXift-founding-ai-engineer\nScored on: 2026-05-18T11:17:40.847207",
     "metadata": {
       "company": "Delfino AI",
@@ -20,23 +10,33 @@
     }
   },
   {
-    "text": "Job: Anthropic Fellows Program\nCompany: Anthropic\nLocation: Remote-Friendly, United States\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 92/100\nScoring rationale: Perfect alignment with Anthropic ecosystem expertise, Claude Code mastery, and 7x Academy certifications, though salary transparency and fellowship structure details needed.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/5023394008\nScored on: 2026-07-05T13:10:43.753840",
+    "text": "Job: Anthropic Fellows Program\nCompany: Anthropic\nLocation: Remote-Friendly, United States\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 92/100\nScoring rationale: Exceptional alignment: Fellows program targets deep Anthropic ecosystem expertise, and Chris has 7 Anthropic certifications, production Claude Code projects, MCP servers, and proven ability to optimize token usage\u2014perfect fit for Anthropic's developer community leadership roles.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/5023394008\nScored on: 2026-07-09T12:15:55.311040",
     "metadata": {
       "company": "Anthropic",
       "job_title": "Anthropic Fellows Program",
       "score": 92,
       "url": "https://job-boards.greenhouse.io/anthropic/jobs/5023394008",
-      "timestamp": "2026-07-05T13:10:43.753840"
+      "timestamp": "2026-07-09T12:15:55.311040"
     }
   },
   {
-    "text": "Job: Research Engineer, Knowledge Team\nCompany: Anthropic\nLocation: Remote-Friendly (Travel-Required) | San Francisco, CA | Seattle, WA | New York City, NY\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 92/100\nScoring rationale: Exceptional match: Direct Anthropic ecosystem role aligns perfectly with Claude Code expertise, 7x Anthropic Academy certifications, and MCP/agent specialization, though travel requirement and lack of salary disclosure are minor considerations.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/4017331008\nScored on: 2026-07-05T13:11:24.998316",
+    "text": "Job: Research Engineer, Knowledge Team\nCompany: Anthropic\nLocation: Remote-Friendly (Travel-Required) | San Francisco, CA | Seattle, WA | New York City, NY\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 92/100\nScoring rationale: Exceptional alignment with Anthropic's Knowledge Team at the company behind Claude; Chris's 7x Anthropic Academy certifications, Claude Code expertise, and proven MCP/agent projects directly match their infrastructure and tooling needs, though travel requirement and lack of stated salary warrant clarification.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/4017331008\nScored on: 2026-07-09T12:16:39.449993",
     "metadata": {
       "company": "Anthropic",
       "job_title": "Research Engineer, Knowledge Team",
       "score": 92,
       "url": "https://job-boards.greenhouse.io/anthropic/jobs/4017331008",
-      "timestamp": "2026-07-05T13:11:24.998316"
+      "timestamp": "2026-07-09T12:16:39.449993"
+    }
+  },
+  {
+    "text": "Job: Explore open roles\nCompany: Anthropic\nLocation: Remote\nSalary: Not listed\nSource: anthropic\nJob type: full-time\nScore: 85/100\nScoring rationale: Perfect alignment with Anthropic ecosystem and Claude Code expertise, though generic job board link requires manual exploration of specific role fit.\nResume routed: claude-code-specialist\nApply URL: https://www.anthropic.com/careers/jobs\nScored on: 2026-07-09T12:15:26.854403",
+    "metadata": {
+      "company": "Anthropic",
+      "job_title": "Explore open roles",
+      "score": 85,
+      "url": "https://www.anthropic.com/careers/jobs",
+      "timestamp": "2026-07-09T12:15:26.854403"
     }
   },
   {
@@ -100,6 +100,16 @@
     }
   },
   {
+    "text": "Job: Founding Engineer\nCompany: AgentPhone\nLocation: Remote\nSalary: $140K - $250K\nSource: work-at-a-startup\nJob type: full-time\nScore: 82/100\nScoring rationale: Strong fit for founding engineer at AI/agent startup with salary exceeding target, remote work, and direct alignment with agentic workflows and agent platform expertise; YC-backed signal of quality opportunity.\nResume routed: ai-engineer\nApply URL: https://account.ycombinator.com/authenticate?continue=https%3A%2F%2Fwww.workatastartup.com%2Fapplication%3Fsignup_job_id%3D98603&defaults%5BsignUpActive%5D=true&defaults%5Bwaas_company%5D=31524\nScored on: 2026-07-09T12:28:35.124192",
+    "metadata": {
+      "company": "AgentPhone",
+      "job_title": "Founding Engineer",
+      "score": 82,
+      "url": "https://account.ycombinator.com/authenticate?continue=https%3A%2F%2Fwww.workatastartup.com%2Fapplication%3Fsignup_job_id%3D98603&defaults%5BsignUpActive%5D=true&defaults%5Bwaas_company%5D=31524",
+      "timestamp": "2026-07-09T12:28:35.124192"
+    }
+  },
+  {
     "text": "Job: Forward Deployed Engineer Agentic Platform\nCompany: Cohere\nLocation: Remote\nSalary: Not listed\nSource: remoteok\nJob type: full-time\nScore: 78/100\nScoring rationale: Strong alignment with agentic platform development and agent orchestration experience, but Cohere's ecosystem differs from Anthropic/Claude focus; salary transparency missing is a minor concern.\nResume routed: ai-engineer\nApply URL: https://remoteOK.com/remote-jobs/remote-forward-deployed-engineer-agentic-platform-cohere-1131611\nScored on: 2026-05-18T11:18:12.735476",
     "metadata": {
       "company": "Cohere",
@@ -120,13 +130,13 @@
     }
   },
   {
-    "text": "Job: AI Automation Engineer\nCompany: Valsoft Corporation\nLocation: Remote\nSalary: Not listed\nSource: linkedin\nJob type: full-time\nScore: 78/100\nScoring rationale: Strong alignment with core automation engineering skills and remote requirement, but missing salary transparency and company details create uncertainty around compensation expectations ($80k+ target).\nResume routed: ai-engineer\nApply URL: https://www.linkedin.com/jobs/view/ai-automation-engineer-at-valsoft-corporation-4389419040?position=4&pageNum=0&refId=TybuwKM%2BNJ2Im5FuWSbKkA%3D%3D&trackingId=K0pZ0lOeP2jYW1%2FfHr%2FniA%3D%3D\nScored on: 2026-05-18T11:19:27.051056",
+    "text": "Job: AI & Automation Engineer\nCompany: Minted\nLocation: Remote\nSalary: Not listed\nSource: linkedin\nJob type: full-time\nScore: 78/100\nScoring rationale: Strong alignment with core AI/automation skills and remote preference, but missing salary transparency and specific tech stack details prevent higher scoring.\nResume routed: ai-engineer\nApply URL: https://www.linkedin.com/jobs/view/ai-automation-engineer-at-minted-4374865632?position=2&pageNum=0&refId=iPE9Iy270GRfXH%2FsMimS4w%3D%3D&trackingId=tYOkMEbasIdHQzP4wrAHeg%3D%3D\nScored on: 2026-07-09T12:14:10.590166",
     "metadata": {
-      "company": "Valsoft Corporation",
-      "job_title": "AI Automation Engineer",
+      "company": "Minted",
+      "job_title": "AI & Automation Engineer",
       "score": 78,
-      "url": "https://www.linkedin.com/jobs/view/ai-automation-engineer-at-valsoft-corporation-4389419040?position=4&pageNum=0&refId=TybuwKM%2BNJ2Im5FuWSbKkA%3D%3D&trackingId=K0pZ0lOeP2jYW1%2FfHr%2FniA%3D%3D",
-      "timestamp": "2026-05-18T11:19:27.051056"
+      "url": "https://www.linkedin.com/jobs/view/ai-automation-engineer-at-minted-4374865632?position=2&pageNum=0&refId=iPE9Iy270GRfXH%2FsMimS4w%3D%3D&trackingId=tYOkMEbasIdHQzP4wrAHeg%3D%3D",
+      "timestamp": "2026-07-09T12:14:10.590166"
     }
   },
   {
@@ -147,16 +157,6 @@
       "score": 78,
       "url": "https://www.linkedin.com/jobs/view/ai-automation-engineer-austin-houston-at-vinson-elkins-4397649054?position=28&pageNum=0&refId=TybuwKM%2BNJ2Im5FuWSbKkA%3D%3D&trackingId=84Ll7Gc0xl0xToHTjQx%2FJw%3D%3D",
       "timestamp": "2026-05-18T11:20:16.541874"
-    }
-  },
-  {
-    "text": "Job: Research Engineer, Universes\nCompany: Anthropic\nLocation: Remote-Friendly (Travel-Required) | San Francisco, CA | Seattle, WA | New York City, NY\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 78/100\nScoring rationale: Strong alignment with Anthropic's research mission and Chris's Claude expertise, but travel requirement conflicts with remote preference and salary unknown creates risk despite prestige fit.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/5061517008\nScored on: 2026-07-05T13:11:41.734333",
-    "metadata": {
-      "company": "Anthropic",
-      "job_title": "Research Engineer, Universes",
-      "score": 78,
-      "url": "https://job-boards.greenhouse.io/anthropic/jobs/5061517008",
-      "timestamp": "2026-07-05T13:11:41.734333"
     }
   },
   {
@@ -200,13 +200,13 @@
     }
   },
   {
-    "text": "Job: IT Systems Engineer, Client Platform Engineer\nCompany: Anthropic\nLocation: Boston, MA; New York City, NY; Remote-Friendly (Travel-Required); Washington, DC\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 78/100\nScoring rationale: Strong alignment with Anthropic's platform/infrastructure focus and MCP expertise, but travel requirement conflicts with remote preference and title suggests systems/infrastructure over AI developer specialization.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/5255853008\nScored on: 2026-07-05T13:11:18.233657",
+    "text": "Job: Senior Software Engineer I - Agent Foundations\nCompany: Samsara\nLocation: Remote - SF Bay Area\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 78/100\nScoring rationale: Strong alignment with agent/agentic systems expertise and multi-agent orchestration, but salary not disclosed and role focuses on agent foundations rather than MCP infrastructure or Claude Code specialization.\nResume routed: ai-engineer\nApply URL: https://www.samsara.com/company/careers/roles/7349219?gh_jid=7349219\nScored on: 2026-07-09T12:20:55.459696",
     "metadata": {
-      "company": "Anthropic",
-      "job_title": "IT Systems Engineer, Client Platform Engineer",
+      "company": "Samsara",
+      "job_title": "Senior Software Engineer I - Agent Foundations",
       "score": 78,
-      "url": "https://job-boards.greenhouse.io/anthropic/jobs/5255853008",
-      "timestamp": "2026-07-05T13:11:18.233657"
+      "url": "https://www.samsara.com/company/careers/roles/7349219?gh_jid=7349219",
+      "timestamp": "2026-07-09T12:20:55.459696"
     }
   },
   {
@@ -220,23 +220,23 @@
     }
   },
   {
-    "text": "Job: Anthropic Fellows Program, ML Systems & Performance\nCompany: Anthropic\nLocation: Remote-Friendly, United States; San Francisco, CA; London, UK; Ontario, CAN\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 75/100\nScoring rationale: Strong alignment with Anthropic ecosystem and ML systems focus, but Fellows program targets emerging talent/research rather than production platform engineering, and salary uncertainty conflicts with $80k+ target.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/5183051008\nScored on: 2026-07-05T13:10:59.272354",
+    "text": "Job: Staff+ Software Engineer, Inference Runtime\nCompany: Anthropic\nLocation: Remote-Friendly (Travel-Required) | San Francisco, CA | Seattle, WA | New York City, NY\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 75/100\nScoring rationale: Strong cultural fit as Anthropic employee with deep Claude/MCP expertise, but Staff+ inference runtime role targets low-level systems engineering rather than Chris's agent/application-layer automation focus, and travel requirement conflicts with remote preference.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/5257650008\nScored on: 2026-07-09T12:17:17.225885",
     "metadata": {
       "company": "Anthropic",
-      "job_title": "Anthropic Fellows Program, ML Systems & Performance",
+      "job_title": "Staff+ Software Engineer, Inference Runtime",
       "score": 75,
-      "url": "https://job-boards.greenhouse.io/anthropic/jobs/5183051008",
-      "timestamp": "2026-07-05T13:10:59.272354"
+      "url": "https://job-boards.greenhouse.io/anthropic/jobs/5257650008",
+      "timestamp": "2026-07-09T12:17:17.225885"
     }
   },
   {
-    "text": "Job: Staff+ Software Engineer, Public Sector\nCompany: Anthropic\nLocation: Remote-Friendly, United States; San Francisco, CA | New York City, NY | Washington, DC\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 75/100\nScoring rationale: Excellent alignment with Anthropic ecosystem expertise and Claude/MCP mastery, but Staff+ level typically requires broader system design experience beyond agent/automation focus, and public sector constraints may not leverage freelance flexibility.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/5205704008\nScored on: 2026-07-05T13:12:12.845089",
+    "text": "Job: Founding Engineer\nCompany: Ploy\nLocation: Remote\nSalary: $150K - $250K\nSource: work-at-a-startup\nJob type: full-time\nScore: 75/100\nScoring rationale: Strong fit for founding engineer role with AI/automation expertise and salary exceeds target, but job description lacks clarity on specific tech stack and whether it aligns with Claude Code or MCP specializations.\nResume routed: ai-engineer\nApply URL: https://account.ycombinator.com/authenticate?continue=https%3A%2F%2Fwww.workatastartup.com%2Fapplication%3Fsignup_job_id%3D93359&defaults%5BsignUpActive%5D=true&defaults%5Bwaas_company%5D=31041\nScored on: 2026-07-09T12:29:15.198812",
     "metadata": {
-      "company": "Anthropic",
-      "job_title": "Staff+ Software Engineer, Public Sector",
+      "company": "Ploy",
+      "job_title": "Founding Engineer",
       "score": 75,
-      "url": "https://job-boards.greenhouse.io/anthropic/jobs/5205704008",
-      "timestamp": "2026-07-05T13:12:12.845089"
+      "url": "https://account.ycombinator.com/authenticate?continue=https%3A%2F%2Fwww.workatastartup.com%2Fapplication%3Fsignup_job_id%3D93359&defaults%5BsignUpActive%5D=true&defaults%5Bwaas_company%5D=31041",
+      "timestamp": "2026-07-09T12:29:15.198812"
     }
   },
   {
@@ -250,16 +250,6 @@
     }
   },
   {
-    "text": "Job: Full Stack Engineer\nCompany: Runway\nLocation: Remote\nSalary: $80K - $150K\nSource: yc-jobs\nJob type: unknown\nScore: 72/100\nScoring rationale: Strong alignment on remote, salary, and full-stack capabilities, but lacking specific details on AI/MCP focus and Runway's tech stack requirements.\nResume routed: ai-engineer\nApply URL: https://www.ycombinator.com/companies/runway/jobs/0s9VB2H-full-stack-engineer\nScored on: 2026-05-18T00:38:51.687809",
-    "metadata": {
-      "company": "Runway",
-      "job_title": "Full Stack Engineer",
-      "score": 72,
-      "url": "https://www.ycombinator.com/companies/runway/jobs/0s9VB2H-full-stack-engineer",
-      "timestamp": "2026-05-18T00:38:51.687809"
-    }
-  },
-  {
     "text": "Job: AI Engineer, Quality\nCompany: Fieldguide\nLocation: Remote\nSalary: $170K - $220K\nSource: yc-jobs\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment on remote AI engineering with salary well above target, but 'Quality' focus and lack of visible MCP/Claude Code specifics suggest quality assurance/testing rather than agentic workflow development where Chris excels most.\nResume routed: ai-engineer\nApply URL: https://www.ycombinator.com/companies/fieldguide/jobs/DeknITv-ai-engineer-quality\nScored on: 2026-05-21T12:15:30.259564",
     "metadata": {
       "company": "Fieldguide",
@@ -270,13 +260,13 @@
     }
   },
   {
-    "text": "Job: AI & Automation Engineer\nCompany: Minted\nLocation: Remote\nSalary: Not listed\nSource: linkedin\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with core AI/automation skills and remote preference, but missing salary transparency and unclear tech stack/MCP requirements limit confidence.\nResume routed: ai-engineer\nApply URL: https://www.linkedin.com/jobs/view/ai-automation-engineer-at-minted-4374865632?position=2&pageNum=0&refId=4uV2HKmdiV%2BJBb27ujP2oQ%3D%3D&trackingId=m%2F94v85wT64vjLjEzeTedQ%3D%3D\nScored on: 2026-07-05T13:09:38.232817",
+    "text": "Job: AI Automation Engineer\nCompany: Valsoft Corporation\nLocation: Remote\nSalary: Not listed\nSource: linkedin\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with core automation engineering skills and remote preference, but missing salary transparency and limited job description details create uncertainty about tech stack, Claude/MCP focus, and compensation expectations.\nResume routed: ai-engineer\nApply URL: https://www.linkedin.com/jobs/view/ai-automation-engineer-at-valsoft-corporation-4389419040?position=1&pageNum=0&refId=iPE9Iy270GRfXH%2FsMimS4w%3D%3D&trackingId=71w2lY6ou6v3y9xBlCekwQ%3D%3D\nScored on: 2026-07-09T12:14:05.097885",
     "metadata": {
-      "company": "Minted",
-      "job_title": "AI & Automation Engineer",
+      "company": "Valsoft Corporation",
+      "job_title": "AI Automation Engineer",
       "score": 72,
-      "url": "https://www.linkedin.com/jobs/view/ai-automation-engineer-at-minted-4374865632?position=2&pageNum=0&refId=4uV2HKmdiV%2BJBb27ujP2oQ%3D%3D&trackingId=m%2F94v85wT64vjLjEzeTedQ%3D%3D",
-      "timestamp": "2026-07-05T13:09:38.232817"
+      "url": "https://www.linkedin.com/jobs/view/ai-automation-engineer-at-valsoft-corporation-4389419040?position=1&pageNum=0&refId=iPE9Iy270GRfXH%2FsMimS4w%3D%3D&trackingId=71w2lY6ou6v3y9xBlCekwQ%3D%3D",
+      "timestamp": "2026-07-09T12:14:05.097885"
     }
   },
   {
@@ -350,23 +340,23 @@
     }
   },
   {
-    "text": "Job: Research Engineer, Machine Learning (RL Velocity)\nCompany: Anthropic\nLocation: Remote-Friendly (Travel-Required) | San Francisco, CA | New York City, NY\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with Anthropic ecosystem and ML expertise, but RL focus and travel requirement create friction against remote preference and lack of explicit RL background in candidate profile.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/5198108008\nScored on: 2026-07-05T13:11:31.881228",
+    "text": "Job: Research Engineer, Machine Learning (RL Velocity)\nCompany: Anthropic\nLocation: Remote-Friendly (Travel-Required) | San Francisco, CA | New York City, NY\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong cultural and company fit as Anthropic insider with 7x certifications and Claude expertise, but RL research engineering differs from Chris's core automation/agent development focus, and travel requirement conflicts with remote preference.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/5198108008\nScored on: 2026-07-09T12:16:47.049847",
     "metadata": {
       "company": "Anthropic",
       "job_title": "Research Engineer, Machine Learning (RL Velocity)",
       "score": 72,
       "url": "https://job-boards.greenhouse.io/anthropic/jobs/5198108008",
-      "timestamp": "2026-07-05T13:11:31.881228"
+      "timestamp": "2026-07-09T12:16:47.049847"
     }
   },
   {
-    "text": "Job: Research Engineer, Model Evaluations\nCompany: Anthropic\nLocation: Remote-Friendly (Travel-Required) | San Francisco, CA | New York City, NY\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong cultural and technical alignment with Anthropic's ecosystem given 7x certifications and deep Claude expertise, but role focuses on model evaluation research rather than applied AI engineering, automation, or MCP platform work that matches candidate's core strengths.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/5198255008\nScored on: 2026-05-21T12:19:47.599741",
+    "text": "Job: Research Engineer, Model Evaluations\nCompany: Anthropic\nLocation: Remote-Friendly (Travel-Required) | San Francisco, CA | New York City, NY\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong cultural and ecosystem fit with Anthropic given 7x certifications and deep Claude expertise, but research evaluation focus differs from candidate's core strengths in agent development, MCP infrastructure, and production automation engineering.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/5198255008\nScored on: 2026-07-09T12:16:54.990704",
     "metadata": {
       "company": "Anthropic",
       "job_title": "Research Engineer, Model Evaluations",
       "score": 72,
       "url": "https://job-boards.greenhouse.io/anthropic/jobs/5198255008",
-      "timestamp": "2026-05-21T12:19:47.599741"
+      "timestamp": "2026-07-09T12:16:54.990704"
     }
   },
   {
@@ -380,6 +370,16 @@
     }
   },
   {
+    "text": "Job: Research Engineer, Universes\nCompany: Anthropic\nLocation: Remote-Friendly (Travel-Required) | San Francisco, CA | Seattle, WA | New York City, NY\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with Anthropic ecosystem and AI research, but travel requirement conflicts with remote preference and 'Universes' research focus may not directly leverage MCP/Claude Code specialization.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/5061517008\nScored on: 2026-07-09T12:17:04.265496",
+    "metadata": {
+      "company": "Anthropic",
+      "job_title": "Research Engineer, Universes",
+      "score": 72,
+      "url": "https://job-boards.greenhouse.io/anthropic/jobs/5061517008",
+      "timestamp": "2026-07-09T12:17:04.265496"
+    }
+  },
+  {
     "text": "Job: AI Application Engineer\nCompany: Arize AI\nLocation: Remote (Buenos Aires)\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong match on remote AI engineering, observability/monitoring aligns with pipeline expertise, but missing salary transparency and unclear if role emphasizes Claude/MCP specializations that differentiate Chris.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/arizeai/jobs/5969145004\nScored on: 2026-05-21T12:20:38.073590",
     "metadata": {
       "company": "Arize AI",
@@ -390,13 +390,13 @@
     }
   },
   {
-    "text": "Job: AI Application Engineer, APJ\nCompany: Arize AI\nLocation: Remote (Singapore)\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong fit for AI engineering role with relevant agent/automation experience, but Arize's focus on ML observability and monitoring may not align with Chris's core strengths in Claude Code, MCP, and agentic workflows.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/arizeai/jobs/5989512004\nScored on: 2026-07-05T13:12:26.698820",
+    "text": "Job: AI Application Engineer, APJ\nCompany: Arize AI\nLocation: Remote (Singapore)\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong fit for AI application engineering with relevant ML/agent experience, but Arize's focus on observability/monitoring may not directly leverage Chris's Claude Code and MCP expertise; timezone and salary transparency are concerns.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/arizeai/jobs/5989512004\nScored on: 2026-07-09T12:17:44.307378",
     "metadata": {
       "company": "Arize AI",
       "job_title": "AI Application Engineer, APJ",
       "score": 72,
       "url": "https://job-boards.greenhouse.io/arizeai/jobs/5989512004",
-      "timestamp": "2026-07-05T13:12:26.698820"
+      "timestamp": "2026-07-09T12:17:44.307378"
     }
   },
   {
@@ -420,33 +420,33 @@
     }
   },
   {
-    "text": "Job: DevSecOps Engineer (TypeScript & Agentic AI)\nCompany: Arize AI\nLocation: Remote/Hybrid (SoCal)\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong match on TypeScript, agentic AI, and remote work, but DevSecOps focus on infrastructure security/compliance is outside core AI automation expertise; salary transparency missing creates uncertainty against $80k+ target.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/arizeai/jobs/5980312004\nScored on: 2026-07-05T13:12:54.774201",
+    "text": "Job: DevSecOps Engineer (TypeScript & Agentic AI)\nCompany: Arize AI\nLocation: Remote/Hybrid (SoCal)\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong match on agentic AI, TypeScript, and remote work, but DevSecOps focus on security/infrastructure is secondary to Chris's AI automation expertise; salary not listed is a minor concern against $80k+ target.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/arizeai/jobs/5980312004\nScored on: 2026-07-09T12:18:07.763664",
     "metadata": {
       "company": "Arize AI",
       "job_title": "DevSecOps Engineer (TypeScript & Agentic AI)",
       "score": 72,
       "url": "https://job-boards.greenhouse.io/arizeai/jobs/5980312004",
-      "timestamp": "2026-07-05T13:12:54.774201"
+      "timestamp": "2026-07-09T12:18:07.763664"
     }
   },
   {
-    "text": "Job: Senior AI Product Engineer, Backend\nCompany: Arize AI\nLocation: Remote (United States)\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with backend AI/ML infrastructure and observability expertise, but role focuses on ML monitoring/evaluation rather than Claude Code, MCP, or agentic workflows that are Chris's core specializations.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/arizeai/jobs/5396396004\nScored on: 2026-07-05T13:13:25.381292",
+    "text": "Job: Senior AI Product Engineer, Backend\nCompany: Arize AI\nLocation: Remote (United States)\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with AI/backend engineering and observability platform work, but Arize focuses on ML monitoring rather than agentic workflows, MCP, or Claude Code specialization that Chris excels in.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/arizeai/jobs/5396396004\nScored on: 2026-07-09T12:18:35.395734",
     "metadata": {
       "company": "Arize AI",
       "job_title": "Senior AI Product Engineer, Backend",
       "score": 72,
       "url": "https://job-boards.greenhouse.io/arizeai/jobs/5396396004",
-      "timestamp": "2026-07-05T13:13:25.381292"
+      "timestamp": "2026-07-09T12:18:35.395734"
     }
   },
   {
-    "text": "Job: Senior AI Product Engineer, Fullstack\nCompany: Arize AI\nLocation: Remote (United States)\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong match on AI/fullstack skills and remote requirements, but Arize AI focuses on ML observability/monitoring rather than agentic development, MCP platforms, or Claude Code specialization which are Chris's core strengths.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/arizeai/jobs/5396420004\nScored on: 2026-07-05T13:13:32.476044",
+    "text": "Job: Senior AI Product Engineer, Fullstack\nCompany: Arize AI\nLocation: Remote (United States)\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong match on fullstack AI/ML engineering and remote work, but Arize focuses on ML observability/monitoring rather than agentic systems, MCP, or Claude Code\u2014misaligned with candidate's core specializations.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/arizeai/jobs/5396420004\nScored on: 2026-07-09T12:18:42.167169",
     "metadata": {
       "company": "Arize AI",
       "job_title": "Senior AI Product Engineer, Fullstack",
       "score": 72,
       "url": "https://job-boards.greenhouse.io/arizeai/jobs/5396420004",
-      "timestamp": "2026-07-05T13:13:32.476044"
+      "timestamp": "2026-07-09T12:18:42.167169"
     }
   },
   {
@@ -460,23 +460,23 @@
     }
   },
   {
-    "text": "Job: Software Engineer, Backend\nCompany: Vercel\nLocation: Remote - United States\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment on remote backend development and deployment infrastructure (Vercel expertise), but generic backend role lacks specific AI/automation/MCP focus that matches candidate's core specialization.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/vercel/jobs/5430088004\nScored on: 2026-07-05T13:13:54.296897",
+    "text": "Job: Software Engineer, Backend\nCompany: Vercel\nLocation: Remote - United States\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment on remote, deployment infrastructure (Vercel expert), and full-stack capabilities, but generic backend role lacks explicit AI/automation focus and salary transparency is a concern.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/vercel/jobs/5430088004\nScored on: 2026-07-09T12:19:03.922131",
     "metadata": {
       "company": "Vercel",
       "job_title": "Software Engineer, Backend",
       "score": 72,
       "url": "https://job-boards.greenhouse.io/vercel/jobs/5430088004",
-      "timestamp": "2026-07-05T13:13:54.296897"
+      "timestamp": "2026-07-09T12:19:03.922131"
     }
   },
   {
-    "text": "Job: Software Engineer, Compute\nCompany: Vercel\nLocation: Remote - United States\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with Vercel's infrastructure/deployment expertise and full-stack capabilities, but compute engineering role may not directly leverage AI/automation specialization; excellent remote fit and salary likely meets target.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/vercel/jobs/5551619004\nScored on: 2026-07-05T13:14:01.660638",
+    "text": "Job: Software Engineer, Compute\nCompany: Vercel\nLocation: Remote - United States\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with Vercel's infrastructure/deployment expertise (Fly.io, Vercel, Docker) and full-stack capabilities, but compute engineering may diverge from AI/automation specialization unless role involves AI inference or serverless agent workloads.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/vercel/jobs/5551619004\nScored on: 2026-07-09T12:19:10.569732",
     "metadata": {
       "company": "Vercel",
       "job_title": "Software Engineer, Compute",
       "score": 72,
       "url": "https://job-boards.greenhouse.io/vercel/jobs/5551619004",
-      "timestamp": "2026-07-05T13:14:01.660638"
+      "timestamp": "2026-07-09T12:19:10.569732"
     }
   },
   {
@@ -490,13 +490,23 @@
     }
   },
   {
-    "text": "Job: Forward Deployed Engineer, MES Solutions\nCompany: Tulip\nLocation: US - Remote\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong fit for automation/integration expertise in manufacturing domain, but MES focus and lack of explicit AI/agent requirements slightly reduce alignment with Chris's Claude/MCP specialization.\nResume routed: ai-engineer\nApply URL: https://tulip.co/careers/job-posting/?gh_jid=7720760003\nScored on: 2026-07-05T13:17:08.055939",
+    "text": "Job: Senior/Staff AI Research Engineer\nCompany: Hume AI\nLocation: Remote\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with AI/agent development expertise and remote flexibility, but research focus and staff-level expectations may not match practical automation engineering background; salary transparency gap is a concern for $80k+ target.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/humeai/jobs/4003488008\nScored on: 2026-07-09T12:19:35.780074",
+    "metadata": {
+      "company": "Hume AI",
+      "job_title": "Senior/Staff AI Research Engineer",
+      "score": 72,
+      "url": "https://job-boards.greenhouse.io/humeai/jobs/4003488008",
+      "timestamp": "2026-07-09T12:19:35.780074"
+    }
+  },
+  {
+    "text": "Job: Forward Deployed Engineer, MES Solutions\nCompany: Tulip\nLocation: US - Remote\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong fit for automation/integration work in manufacturing with AI/agent capabilities, but MES platform focus is tangential to core Claude Code and MCP expertise; salary unknown is a minor concern against $80k+ target.\nResume routed: ai-engineer\nApply URL: https://tulip.co/careers/job-posting/?gh_jid=7720760003\nScored on: 2026-07-09T12:24:42.844111",
     "metadata": {
       "company": "Tulip",
       "job_title": "Forward Deployed Engineer, MES Solutions",
       "score": 72,
       "url": "https://tulip.co/careers/job-posting/?gh_jid=7720760003",
-      "timestamp": "2026-07-05T13:17:08.055939"
+      "timestamp": "2026-07-09T12:24:42.844111"
     }
   },
   {
@@ -520,23 +530,23 @@
     }
   },
   {
-    "text": "Job: Senior Software Engineer, GenAI Platform\nCompany: Reddit\nLocation: Remote - United States\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with GenAI platform engineering and agentic workflows, but Reddit's tech stack and ML infrastructure focus may differ from Chris's Claude/Anthropic specialization; salary transparency gap is a concern.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/reddit/jobs/7753480\nScored on: 2026-07-05T13:15:35.817754",
+    "text": "Job: Senior Software Engineer, GenAI Platform\nCompany: Reddit\nLocation: Remote - United States\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong fit for GenAI platform engineering with proven agent/automation expertise, but salary transparency missing and Reddit's specific tech stack/Claude adoption unclear; solid match on remote + seniority level.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/reddit/jobs/7753480\nScored on: 2026-07-09T12:22:52.540747",
     "metadata": {
       "company": "Reddit",
       "job_title": "Senior Software Engineer, GenAI Platform",
       "score": 72,
       "url": "https://job-boards.greenhouse.io/reddit/jobs/7753480",
-      "timestamp": "2026-07-05T13:15:35.817754"
+      "timestamp": "2026-07-09T12:22:52.540747"
     }
   },
   {
-    "text": "Job: Senior Staff Machine Learning Engineer, GenAI Platform\nCompany: Reddit\nLocation: Remote - United States\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong fit for GenAI platform work with proven agent/RAG expertise and production deployments, but senior staff level may require broader ML infrastructure experience beyond Chris's agentic focus, and Reddit's specific tech stack alignment is unclear.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/reddit/jobs/7772274\nScored on: 2026-07-05T13:15:47.884514",
+    "text": "Job: Senior Staff Machine Learning Engineer, GenAI Platform\nCompany: Reddit\nLocation: Remote - United States\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong fit for GenAI platform work with proven agent/agentic workflow expertise, but Reddit's scale/infrastructure focus and lack of Claude-specific ecosystem may not leverage Chris's specialized MCP and Claude Code depth.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/reddit/jobs/7772274\nScored on: 2026-07-09T12:23:04.754569",
     "metadata": {
       "company": "Reddit",
       "job_title": "Senior Staff Machine Learning Engineer, GenAI Platform",
       "score": 72,
       "url": "https://job-boards.greenhouse.io/reddit/jobs/7772274",
-      "timestamp": "2026-07-05T13:15:47.884514"
+      "timestamp": "2026-07-09T12:23:04.754569"
     }
   },
   {
@@ -580,23 +590,23 @@
     }
   },
   {
-    "text": "Job: Anthropic Fellows Program, AI Security\nCompany: Anthropic\nLocation: Remote-Friendly, United States\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with Anthropic ecosystem and AI security focus, but fellowship program is academic/research-track rather than production engineering; salary omission and non-engineering specialization (security vs. automation) create moderate mismatch.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/5030244008\nScored on: 2026-07-05T13:10:52.923264",
+    "text": "Job: Anthropic Fellows Program, ML Systems & Performance\nCompany: Anthropic\nLocation: Remote-Friendly, United States; London, UK; Ontario, CAN; San Francisco, CA\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong cultural and technical alignment with Anthropic's ecosystem and ML systems focus, but Fellows program is typically entry/mid-level rotational with undisclosed compensation versus candidate's $80k+ full-time target; no salary listed is a significant friction point.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/5183051008\nScored on: 2026-07-09T12:16:07.591837",
     "metadata": {
       "company": "Anthropic",
-      "job_title": "Anthropic Fellows Program, AI Security",
+      "job_title": "Anthropic Fellows Program, ML Systems & Performance",
       "score": 72,
-      "url": "https://job-boards.greenhouse.io/anthropic/jobs/5030244008",
-      "timestamp": "2026-07-05T13:10:52.923264"
+      "url": "https://job-boards.greenhouse.io/anthropic/jobs/5183051008",
+      "timestamp": "2026-07-09T12:16:07.591837"
     }
   },
   {
-    "text": "Job: Anthropic Fellows Program, Reinforcement Learning\nCompany: Anthropic\nLocation: Remote-Friendly, United States\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with Anthropic ecosystem and AI expertise, but RL/research focus differs from Chris's automation-first background; prestigious opportunity with location flexibility offset by unspecified compensation.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/5183052008\nScored on: 2026-07-05T13:11:05.828447",
+    "text": "Job: Anthropic Fellows Program, Reinforcement Learning\nCompany: Anthropic\nLocation: Remote-Friendly, United States\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong cultural and company fit with Anthropic ecosystem expertise, but RL focus misaligns with Chris's core strengths in Claude Code, MCP development, and automation workflows rather than research-level ML.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/5183052008\nScored on: 2026-07-09T12:16:17.741101",
     "metadata": {
       "company": "Anthropic",
       "job_title": "Anthropic Fellows Program, Reinforcement Learning",
       "score": 72,
       "url": "https://job-boards.greenhouse.io/anthropic/jobs/5183052008",
-      "timestamp": "2026-07-05T13:11:05.828447"
+      "timestamp": "2026-07-09T12:16:17.741101"
     }
   },
   {
@@ -660,43 +670,43 @@
     }
   },
   {
-    "text": "Job: AI Engineer\nCompany: Samsara\nLocation: Remote - US\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with AI/automation engineering expertise and remote preference, but missing salary transparency and no visibility into MCP/Claude Code specialization requirements typical of Chris's ideal roles.\nResume routed: ai-engineer\nApply URL: https://www.samsara.com/company/careers/roles/7491153?gh_jid=7491153\nScored on: 2026-05-21T12:23:57.746862",
+    "text": "Job: AI Engineer\nCompany: Samsara\nLocation: Remote - US\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment on remote AI engineering and automation expertise, but lack of salary transparency and unknown tech stack specifics (Samsara focuses on IoT/fleet ops) creates moderate risk vs. ideal Claude Code or MCP-focused roles.\nResume routed: ai-engineer\nApply URL: https://www.samsara.com/company/careers/roles/7491153?gh_jid=7491153\nScored on: 2026-07-09T12:19:57.594660",
     "metadata": {
       "company": "Samsara",
       "job_title": "AI Engineer",
       "score": 72,
       "url": "https://www.samsara.com/company/careers/roles/7491153?gh_jid=7491153",
-      "timestamp": "2026-05-21T12:23:57.746862"
+      "timestamp": "2026-07-09T12:19:57.594660"
     }
   },
   {
-    "text": "Job: Senior Machine Learning Engineer - Platform\nCompany: Samsara\nLocation: Remote - US\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong fit for platform ML/infrastructure work and remote opportunity, but Samsara's IoT/fleet focus and traditional ML emphasis diverges from Chris's Claude Code/MCP specialization; salary unlisted creates uncertainty against $80k+ target.\nResume routed: ai-engineer\nApply URL: https://www.samsara.com/company/careers/roles/7266471?gh_jid=7266471\nScored on: 2026-05-21T12:24:26.525730",
+    "text": "Job: Senior Machine Learning Engineer - Platform\nCompany: Samsara\nLocation: Remote - US\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with platform ML/infrastructure and agent systems, but Samsara's focus on IoT/fleet telematics (not generative AI) and missing salary info reduce fit compared to pure AI automation roles.\nResume routed: ai-engineer\nApply URL: https://www.samsara.com/company/careers/roles/7266471?gh_jid=7266471\nScored on: 2026-07-09T12:20:24.858868",
     "metadata": {
       "company": "Samsara",
       "job_title": "Senior Machine Learning Engineer - Platform",
       "score": 72,
       "url": "https://www.samsara.com/company/careers/roles/7266471?gh_jid=7266471",
-      "timestamp": "2026-05-21T12:24:26.525730"
+      "timestamp": "2026-07-09T12:20:24.858868"
     }
   },
   {
-    "text": "Job: Senior Software Engineer, AI Platform\nCompany: Samsara\nLocation: Remote - CA\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong fit for AI platform engineering with remote flexibility, but salary unlisted is a concern for $80k+ target, and role scope unclear without full job description details.\nResume routed: ai-engineer\nApply URL: https://www.samsara.com/company/careers/roles/7266719?gh_jid=7266719\nScored on: 2026-05-21T12:24:40.596178",
+    "text": "Job: Senior Software Engineer, AI Platform\nCompany: Samsara\nLocation: Remote - CA\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong match on AI platform engineering and remote work, but Samsara's IoT/fleet focus and lack of Claude/MCP specificity make it a solid but not perfect fit compared to specialized AI tooling roles.\nResume routed: ai-engineer\nApply URL: https://www.samsara.com/company/careers/roles/7266719?gh_jid=7266719\nScored on: 2026-07-09T12:20:40.626127",
     "metadata": {
       "company": "Samsara",
       "job_title": "Senior Software Engineer, AI Platform",
       "score": 72,
       "url": "https://www.samsara.com/company/careers/roles/7266719?gh_jid=7266719",
-      "timestamp": "2026-05-21T12:24:40.596178"
+      "timestamp": "2026-07-09T12:20:40.626127"
     }
   },
   {
-    "text": "Job: Senior Software Engineer - Connected Workflows\nCompany: Samsara\nLocation: Remote - US\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong fit for workflow automation and API integration expertise, but lack of job description details and no explicit AI/Claude focus creates uncertainty around tech stack alignment and compensation expectations.\nResume routed: ai-engineer\nApply URL: https://www.samsara.com/company/careers/roles/7847219?gh_jid=7847219\nScored on: 2026-05-21T12:24:47.754889",
+    "text": "Job: Senior Software Engineer - Connected Workflows\nCompany: Samsara\nLocation: Remote - US\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong match for workflow automation and integration expertise, but lack of specific Claude/MCP focus and no salary transparency creates uncertainty against $80k+ target.\nResume routed: ai-engineer\nApply URL: https://www.samsara.com/company/careers/roles/7847219?gh_jid=7847219\nScored on: 2026-07-09T12:20:47.687487",
     "metadata": {
       "company": "Samsara",
       "job_title": "Senior Software Engineer - Connected Workflows",
       "score": 72,
       "url": "https://www.samsara.com/company/careers/roles/7847219?gh_jid=7847219",
-      "timestamp": "2026-05-21T12:24:47.754889"
+      "timestamp": "2026-07-09T12:20:47.687487"
     }
   },
   {
@@ -707,6 +717,16 @@
       "score": 72,
       "url": "https://www.samsara.com/company/careers/roles/7610374?gh_jid=7610374",
       "timestamp": "2026-05-21T12:25:15.796485"
+    }
+  },
+  {
+    "text": "Job: Staff Software Engineer - Platform\nCompany: Samsara\nLocation: Remote - SF Bay Area\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong fit for platform infrastructure role leveraging MCP/agent architecture expertise, but generic job description lacks specifics on AI/agentic systems and no salary transparency creates uncertainty against $80k+ target.\nResume routed: mcp-platform\nApply URL: https://www.samsara.com/company/careers/roles/7266385?gh_jid=7266385\nScored on: 2026-07-09T12:21:37.008292",
+    "metadata": {
+      "company": "Samsara",
+      "job_title": "Staff Software Engineer - Platform",
+      "score": 72,
+      "url": "https://www.samsara.com/company/careers/roles/7266385?gh_jid=7266385",
+      "timestamp": "2026-07-09T12:21:37.008292"
     }
   },
   {
@@ -790,13 +810,13 @@
     }
   },
   {
-    "text": "Job: Staff+ Software Engineer, Inference Runtime\nCompany: Anthropic\nLocation: Remote-Friendly (Travel-Required) | San Francisco, CA | Seattle, WA | New York City, NY\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with Anthropic ecosystem and deep Claude expertise, but inference runtime is systems/infrastructure-focused rather than agent/automation application development; travel requirement conflicts with remote preference.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/5257650008\nScored on: 2026-07-05T13:11:57.549052",
+    "text": "Job: IT Systems Engineer, Client Platform Engineer\nCompany: Anthropic\nLocation: Boston, MA; New York City, NY; Remote-Friendly (Travel-Required); Washington, DC\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong fit for Anthropic platform/infrastructure role leveraging MCP expertise and deep Anthropic ecosystem knowledge, but travel requirement and systems engineering focus (vs. pure AI development) create minor friction with remote preference.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/5255853008\nScored on: 2026-07-09T12:16:32.916633",
     "metadata": {
       "company": "Anthropic",
-      "job_title": "Staff+ Software Engineer, Inference Runtime",
+      "job_title": "IT Systems Engineer, Client Platform Engineer",
       "score": 72,
-      "url": "https://job-boards.greenhouse.io/anthropic/jobs/5257650008",
-      "timestamp": "2026-07-05T13:11:57.549052"
+      "url": "https://job-boards.greenhouse.io/anthropic/jobs/5255853008",
+      "timestamp": "2026-07-09T12:16:32.916633"
     }
   },
   {
@@ -810,33 +830,53 @@
     }
   },
   {
-    "text": "Job: Forward Deployed AI Engineer, East\nCompany: Arize AI\nLocation: Remote (New York)\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong fit for AI/automation engineering with relevant agent and workflow expertise, but unclear if role aligns with Arize's ML observability focus versus Chris's agentic automation specialization; remote preference matches but salary unlisted is concern.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/arizeai/jobs/5993755004\nScored on: 2026-07-05T13:13:02.289246",
+    "text": "Job: Staff+ Software Engineer, Public Sector\nCompany: Anthropic\nLocation: Remote-Friendly, United States; San Francisco, CA | New York City, NY | Washington, DC\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with Anthropic ecosystem and seniority level, but public sector focus and lack of salary transparency create uncertainty; Claude Code/MCP expertise highly valuable but role scope unclear from title alone.\nResume routed: claude-code-specialist\nApply URL: https://job-boards.greenhouse.io/anthropic/jobs/5205704008\nScored on: 2026-07-09T12:17:25.788611",
+    "metadata": {
+      "company": "Anthropic",
+      "job_title": "Staff+ Software Engineer, Public Sector",
+      "score": 72,
+      "url": "https://job-boards.greenhouse.io/anthropic/jobs/5205704008",
+      "timestamp": "2026-07-09T12:17:25.788611"
+    }
+  },
+  {
+    "text": "Job: Forward Deployed AI Engineer, East\nCompany: Arize AI\nLocation: Remote (New York)\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong fit for AI/ML infrastructure and agentic workflows, but Arize's focus on observability/monitoring for ML models is adjacent rather than core to Chris's Claude/agent automation expertise; salary uncertainty and East Coast location preference are minor concerns.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/arizeai/jobs/5993755004\nScored on: 2026-07-09T12:18:15.054618",
     "metadata": {
       "company": "Arize AI",
       "job_title": "Forward Deployed AI Engineer, East",
       "score": 72,
       "url": "https://job-boards.greenhouse.io/arizeai/jobs/5993755004",
-      "timestamp": "2026-07-05T13:13:02.289246"
+      "timestamp": "2026-07-09T12:18:15.054618"
     }
   },
   {
-    "text": "Job: Forward Deployed AI Engineer, West\nCompany: Arize AI\nLocation: Remote (San Francisco)\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with AI/ML engineering expertise and agentic workflows, but Arize AI specializes in ML observability/monitoring which is tangential to Chris's core strengths in agent development, MCP infrastructure, and automation; salary not listed is a concern against $80k+ target.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/arizeai/jobs/6030953004\nScored on: 2026-07-05T13:13:14.446144",
+    "text": "Job: Forward Deployed AI Engineer, West\nCompany: Arize AI\nLocation: Remote (San Francisco)\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with AI/ML infrastructure and deployment expertise, but role focus on observability/monitoring rather than agent orchestration or MCP specifics; salary transparency missing is a concern for $80k+ target.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/arizeai/jobs/6030953004\nScored on: 2026-07-09T12:18:24.894320",
     "metadata": {
       "company": "Arize AI",
       "job_title": "Forward Deployed AI Engineer, West",
       "score": 72,
       "url": "https://job-boards.greenhouse.io/arizeai/jobs/6030953004",
-      "timestamp": "2026-07-05T13:13:14.446144"
+      "timestamp": "2026-07-09T12:18:24.894320"
     }
   },
   {
-    "text": "Job: Staff Software Engineer, AI Developer Tools\nCompany: Gusto\nLocation: Remote (Multiple US hubs)\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with AI developer tools and automation expertise, but Staff-level role at established company may prioritize different priorities than Claude Code specialization; salary transparency needed for $80k+ target.\nResume routed: mcp-platform\nApply URL: https://job-boards.greenhouse.io/gusto/jobs/7947684\nScored on: 2026-07-05T13:14:21.365295",
+    "text": "Job: Staff Software Engineer, AI Developer Tools\nCompany: Gusto\nLocation: Denver, CO; New York, NY; Atlanta, GA; Seattle, WA; United States - Remote\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with AI developer tools and automation workflows, but lacks specific Claude/MCP focus; role likely emphasizes Gusto's ecosystem rather than Anthropic specialization.\nResume routed: mcp-platform\nApply URL: https://job-boards.greenhouse.io/gusto/jobs/7947684\nScored on: 2026-07-09T12:19:47.464564",
     "metadata": {
       "company": "Gusto",
       "job_title": "Staff Software Engineer, AI Developer Tools",
       "score": 72,
       "url": "https://job-boards.greenhouse.io/gusto/jobs/7947684",
-      "timestamp": "2026-07-05T13:14:21.365295"
+      "timestamp": "2026-07-09T12:19:47.464564"
+    }
+  },
+  {
+    "text": "Job: Senior Staff Machine Learning Systems Engineer, Indexing & Retrieval Search\nCompany: Reddit\nLocation: Remote - United States\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong RAG/retrieval expertise and ML systems background align well with indexing and search focus, but role emphasizes large-scale infrastructure and ML fundamentals over Claude Code/MCP specialization; salary transparency and seniority level ('Staff') are unknowns.\nResume routed: ai-engineer\nApply URL: https://job-boards.greenhouse.io/reddit/jobs/7844238\nScored on: 2026-07-09T12:23:15.886540",
+    "metadata": {
+      "company": "Reddit",
+      "job_title": "Senior Staff Machine Learning Systems Engineer, Indexing & Retrieval Search",
+      "score": 72,
+      "url": "https://job-boards.greenhouse.io/reddit/jobs/7844238",
+      "timestamp": "2026-07-09T12:23:15.886540"
     }
   },
   {
@@ -867,6 +907,196 @@
       "score": 72,
       "url": "https://www.adzuna.com/details/5787552642?utm_medium=api&utm_source=e69e37d1",
       "timestamp": "2026-07-05T13:20:38.694296"
+    }
+  },
+  {
+    "text": "Job: AI Product Engineer (Full-Stack)\nCompany: Vimcal\nLocation: New York, NY, US\nSalary: $150K - $200K\nSource: yc-jobs\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong technical fit with full-stack AI/automation expertise and relevant experience, but on-site requirement in NYC conflicts with remote preference and location in Texas.\nResume routed: ai-engineer\nApply URL: https://www.ycombinator.com/companies/vimcal/jobs/fkU7Rwc-ai-product-engineer-full-stack\nScored on: 2026-07-09T12:13:51.666735",
+    "metadata": {
+      "company": "Vimcal",
+      "job_title": "AI Product Engineer (Full-Stack)",
+      "score": 72,
+      "url": "https://www.ycombinator.com/companies/vimcal/jobs/fkU7Rwc-ai-product-engineer-full-stack",
+      "timestamp": "2026-07-09T12:13:51.666735"
+    }
+  },
+  {
+    "text": "Job: Senior Intelligent Automation Engineer\nCompany: Unknown\nLocation: Remote\nSalary: Not listed\nSource: linkedin\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with automation engineering expertise and remote preference, but missing salary transparency and company details create uncertainty around compensation expectations and role specifics.\nResume routed: ai-engineer\nApply URL: https://www.linkedin.com/jobs/view/senior-intelligent-automation-engineer-at-jobgether-4435783203?position=11&pageNum=0&refId=iPE9Iy270GRfXH%2FsMimS4w%3D%3D&trackingId=95UX%2Bc4TfBZy455PMppGlQ%3D%3D\nScored on: 2026-07-09T12:14:25.332024",
+    "metadata": {
+      "company": "Unknown",
+      "job_title": "Senior Intelligent Automation Engineer",
+      "score": 72,
+      "url": "https://www.linkedin.com/jobs/view/senior-intelligent-automation-engineer-at-jobgether-4435783203?position=11&pageNum=0&refId=iPE9Iy270GRfXH%2FsMimS4w%3D%3D&trackingId=95UX%2Bc4TfBZy455PMppGlQ%3D%3D",
+      "timestamp": "2026-07-09T12:14:25.332024"
+    }
+  },
+  {
+    "text": "Job: AI Automation Engineer - Process Excellence & Transformation\nCompany: Covetrus\nLocation: Remote\nSalary: Not listed\nSource: linkedin\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with automation engineering expertise and remote requirement, but missing salary transparency and unclear on Claude/MCP stack adoption vs. generic process automation tooling.\nResume routed: ai-engineer\nApply URL: https://www.linkedin.com/jobs/view/ai-automation-engineer-process-excellence-transformation-at-covetrus-4421955570?position=16&pageNum=0&refId=iPE9Iy270GRfXH%2FsMimS4w%3D%3D&trackingId=njNKEHO4BXMl2Y1OMww88g%3D%3D\nScored on: 2026-07-09T12:14:39.161177",
+    "metadata": {
+      "company": "Covetrus",
+      "job_title": "AI Automation Engineer - Process Excellence & Transformation",
+      "score": 72,
+      "url": "https://www.linkedin.com/jobs/view/ai-automation-engineer-process-excellence-transformation-at-covetrus-4421955570?position=16&pageNum=0&refId=iPE9Iy270GRfXH%2FsMimS4w%3D%3D&trackingId=njNKEHO4BXMl2Y1OMww88g%3D%3D",
+      "timestamp": "2026-07-09T12:14:39.161177"
+    }
+  },
+  {
+    "text": "Job: ML Engineer - LLM Evaluation & Automation\nCompany: Grid Dynamics\nLocation: Remote\nSalary: Not listed\nSource: linkedin\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong fit for LLM automation and evaluation work leveraging Claude/agent expertise, but missing salary transparency and unclear evaluation focus may not align with $80k+ target.\nResume routed: ai-engineer\nApply URL: https://www.linkedin.com/jobs/view/ml-engineer-llm-evaluation-automation-at-grid-dynamics-4437871810?position=26&pageNum=0&refId=iPE9Iy270GRfXH%2FsMimS4w%3D%3D&trackingId=K0V9gkHBB1bhT7lZTsth1w%3D%3D\nScored on: 2026-07-09T12:15:00.539489",
+    "metadata": {
+      "company": "Grid Dynamics",
+      "job_title": "ML Engineer - LLM Evaluation & Automation",
+      "score": 72,
+      "url": "https://www.linkedin.com/jobs/view/ml-engineer-llm-evaluation-automation-at-grid-dynamics-4437871810?position=26&pageNum=0&refId=iPE9Iy270GRfXH%2FsMimS4w%3D%3D&trackingId=K0V9gkHBB1bhT7lZTsth1w%3D%3D",
+      "timestamp": "2026-07-09T12:15:00.539489"
+    }
+  },
+  {
+    "text": "Job: Platform Automation Engineer\nCompany: Bright Vision Technologies\nLocation: Remote\nSalary: Not listed\nSource: linkedin\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with automation engineering expertise and remote work preference, but missing job description details prevents assessment of Claude Code/MCP specificity, and unlisted salary creates uncertainty against $80k+ target.\nResume routed: ai-engineer\nApply URL: https://www.linkedin.com/jobs/view/platform-automation-engineer-at-bright-vision-technologies-4437455240?position=30&pageNum=0&refId=iPE9Iy270GRfXH%2FsMimS4w%3D%3D&trackingId=LmjKx1PXUVSp9VXQVW%2Bvyg%3D%3D\nScored on: 2026-07-09T12:15:09.937723",
+    "metadata": {
+      "company": "Bright Vision Technologies",
+      "job_title": "Platform Automation Engineer",
+      "score": 72,
+      "url": "https://www.linkedin.com/jobs/view/platform-automation-engineer-at-bright-vision-technologies-4437455240?position=30&pageNum=0&refId=iPE9Iy270GRfXH%2FsMimS4w%3D%3D&trackingId=LmjKx1PXUVSp9VXQVW%2Bvyg%3D%3D",
+      "timestamp": "2026-07-09T12:15:09.937723"
+    }
+  },
+  {
+    "text": "Job: Applied AI Engineer (Partnerships)\nCompany: Runtime\nLocation: Remote\nSalary: Not listed\nSource: linkedin\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong fit for AI engineering expertise and remote work, but 'Partnerships' focus suggests client/ecosystem work rather than deep technical platform/MCP specialization; salary unlisted is a concern against $80k+ target.\nResume routed: ai-engineer\nApply URL: https://www.linkedin.com/jobs/view/applied-ai-engineer-partnerships-at-runtime-4438673362?position=1&pageNum=0&refId=VVQ%2FLJvTygjtvNhevWQryw%3D%3D&trackingId=hHlvTWqOO3hCUpcTSDxxYA%3D%3D\nScored on: 2026-07-09T12:15:21.167871",
+    "metadata": {
+      "company": "Runtime",
+      "job_title": "Applied AI Engineer (Partnerships)",
+      "score": 72,
+      "url": "https://www.linkedin.com/jobs/view/applied-ai-engineer-partnerships-at-runtime-4438673362?position=1&pageNum=0&refId=VVQ%2FLJvTygjtvNhevWQryw%3D%3D&trackingId=hHlvTWqOO3hCUpcTSDxxYA%3D%3D",
+      "timestamp": "2026-07-09T12:15:21.167871"
+    }
+  },
+  {
+    "text": "Job: Senior AI Engineer, Platform\nCompany: Samsara\nLocation: Remote - CA\nSalary: Not listed\nSource: ats-greenhouse\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment with AI/platform engineering expertise and remote work, but no salary listed and Samsara's IoT/logistics focus differs from candidate's construction/AI automation domain; platform infrastructure experience is relevant but MCP-specific skills may not apply.\nResume routed: ai-engineer\nApply URL: https://www.samsara.com/company/careers/roles/7618581?gh_jid=7618581\nScored on: 2026-07-09T12:20:15.195163",
+    "metadata": {
+      "company": "Samsara",
+      "job_title": "Senior AI Engineer, Platform",
+      "score": 72,
+      "url": "https://www.samsara.com/company/careers/roles/7618581?gh_jid=7618581",
+      "timestamp": "2026-07-09T12:20:15.195163"
+    }
+  },
+  {
+    "text": "Job: Software Engineer, Code Generation\nCompany: MongoDB\nLocation: Remote\nSalary: 109K-215K Annually\nSource: built-in\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong salary and remote alignment with AI/automation focus, but MongoDB's code generation role may prioritize database-specific tooling over Chris's Claude/MCP specialization, though his multi-agent and API integration expertise transfers well.\nResume routed: ai-engineer\nApply URL: https://builtin.com/job/software-engineer-data-migration/8051625\nScored on: 2026-07-09T12:25:45.153731",
+    "metadata": {
+      "company": "MongoDB",
+      "job_title": "Software Engineer, Code Generation",
+      "score": 72,
+      "url": "https://builtin.com/job/software-engineer-data-migration/8051625",
+      "timestamp": "2026-07-09T12:25:45.153731"
+    }
+  },
+  {
+    "text": "Job: Software Engineer, AI Platform - T\u00fcrkiye\nCompany: JumpCloud\nLocation: Remote\nSalary: Not listed\nSource: built-in\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong fit for AI platform engineering with relevant skills in agents and automation, but no salary transparency and unclear if role aligns with Claude Code/MCP specialization or JumpCloud's specific tech stack.\nResume routed: ai-engineer\nApply URL: https://builtin.com/job/software-engineer-ai-platform-t-rkiye/9343436\nScored on: 2026-07-09T12:25:55.160832",
+    "metadata": {
+      "company": "JumpCloud",
+      "job_title": "Software Engineer, AI Platform - T\u00fcrkiye",
+      "score": 72,
+      "url": "https://builtin.com/job/software-engineer-ai-platform-t-rkiye/9343436",
+      "timestamp": "2026-07-09T12:25:55.160832"
+    }
+  },
+  {
+    "text": "Job: Head of AI Enablement Engineering\nCompany: Deepgram\nLocation: Remote\nSalary: Not listed\nSource: built-in\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong match on remote AI engineering and enablement focus, but leadership/team management angle and lack of MCP/Claude specificity slightly reduces fit versus individual contributor roles.\nResume routed: claude-code-specialist\nApply URL: https://builtin.com/job/head-ai-enablement-engineering/10117868\nScored on: 2026-07-09T12:26:17.024192",
+    "metadata": {
+      "company": "Deepgram",
+      "job_title": "Head of AI Enablement Engineering",
+      "score": 72,
+      "url": "https://builtin.com/job/head-ai-enablement-engineering/10117868",
+      "timestamp": "2026-07-09T12:26:17.024192"
+    }
+  },
+  {
+    "text": "Job: Lead Full Stack Software Developer React Python\nCompany: Accellor\nLocation: Remote\nSalary: Not listed\nSource: reactjobs\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong technical alignment with React/Python/full-stack requirements and remote preference, but lacks AI/automation focus and no salary transparency against $80k+ target creates moderate uncertainty.\nResume routed: ai-engineer\nApply URL: https://apply.workable.com/accellor/j/1D61ABB6D8/apply/?ref=reactjobs.io\nScored on: 2026-07-09T12:26:39.790481",
+    "metadata": {
+      "company": "Accellor",
+      "job_title": "Lead Full Stack Software Developer React Python",
+      "score": 72,
+      "url": "https://apply.workable.com/accellor/j/1D61ABB6D8/apply/?ref=reactjobs.io",
+      "timestamp": "2026-07-09T12:26:39.790481"
+    }
+  },
+  {
+    "text": "Job: AI Native Software Engineer Background Core React\nCompany: PALO IT\nLocation: Remote\nSalary: Not listed\nSource: reactjobs\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong match on remote AI/automation development with React expertise, but role emphasis on 'Core React' suggests frontend-heavy position rather than Chris's MCP/agentic backend specialization; salary not listed is a concern against $80k+ target.\nResume routed: ai-engineer\nApply URL: https://jobs.ashbyhq.com/palo-it/eb6afc52-12be-4e0b-83d9-3d834fd53490?ref=reactjobs.io\nScored on: 2026-07-09T12:27:18.670164",
+    "metadata": {
+      "company": "PALO IT",
+      "job_title": "AI Native Software Engineer Background Core React",
+      "score": 72,
+      "url": "https://jobs.ashbyhq.com/palo-it/eb6afc52-12be-4e0b-83d9-3d834fd53490?ref=reactjobs.io",
+      "timestamp": "2026-07-09T12:27:18.670164"
+    }
+  },
+  {
+    "text": "Job: Founding Engineer\nCompany: Astraea\nLocation: Remote\nSalary: $150K - $300K\nSource: work-at-a-startup\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment on remote, salary exceeds target, and founding role matches AI/automation expertise, but lack of specific job details about tech stack, MCP/Claude focus, or domain prevents higher confidence.\nResume routed: ai-engineer\nApply URL: https://account.ycombinator.com/authenticate?continue=https%3A%2F%2Fwww.workatastartup.com%2Fapplication%3Fsignup_job_id%3D96164&defaults%5BsignUpActive%5D=true&defaults%5Bwaas_company%5D=31534\nScored on: 2026-07-09T12:28:16.691848",
+    "metadata": {
+      "company": "Astraea",
+      "job_title": "Founding Engineer",
+      "score": 72,
+      "url": "https://account.ycombinator.com/authenticate?continue=https%3A%2F%2Fwww.workatastartup.com%2Fapplication%3Fsignup_job_id%3D96164&defaults%5BsignUpActive%5D=true&defaults%5Bwaas_company%5D=31534",
+      "timestamp": "2026-07-09T12:28:16.691848"
+    }
+  },
+  {
+    "text": "Job: Product Engineer\nCompany: Asendia AI\nLocation: Remote\nSalary: $150K - $225K\nSource: work-at-a-startup\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong salary and remote alignment with AI automation expertise, but product engineering focus and unclear AI/MCP specialization create moderate fit uncertainty without detailed job description.\nResume routed: ai-engineer\nApply URL: https://account.ycombinator.com/authenticate?continue=https%3A%2F%2Fwww.workatastartup.com%2Fapplication%3Fsignup_job_id%3D97298&defaults%5BsignUpActive%5D=true&defaults%5Bwaas_company%5D=31528\nScored on: 2026-07-09T12:28:22.921029",
+    "metadata": {
+      "company": "Asendia AI",
+      "job_title": "Product Engineer",
+      "score": 72,
+      "url": "https://account.ycombinator.com/authenticate?continue=https%3A%2F%2Fwww.workatastartup.com%2Fapplication%3Fsignup_job_id%3D97298&defaults%5BsignUpActive%5D=true&defaults%5Bwaas_company%5D=31528",
+      "timestamp": "2026-07-09T12:28:22.921029"
+    }
+  },
+  {
+    "text": "Job: Founding Product Engineer\nCompany: VOYGR\nLocation: Remote\nSalary: $150K - $200K\nSource: work-at-a-startup\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong salary and remote fit with founding-stage opportunity, but lack of specific job details makes it impossible to assess alignment with Chris's AI/MCP specialization or whether this role leverages his core strengths.\nResume routed: ai-engineer\nApply URL: https://account.ycombinator.com/authenticate?continue=https%3A%2F%2Fwww.workatastartup.com%2Fapplication%3Fsignup_job_id%3D93490&defaults%5BsignUpActive%5D=true&defaults%5Bwaas_company%5D=31271\nScored on: 2026-07-09T12:28:44.212060",
+    "metadata": {
+      "company": "VOYGR",
+      "job_title": "Founding Product Engineer",
+      "score": 72,
+      "url": "https://account.ycombinator.com/authenticate?continue=https%3A%2F%2Fwww.workatastartup.com%2Fapplication%3Fsignup_job_id%3D93490&defaults%5BsignUpActive%5D=true&defaults%5Bwaas_company%5D=31271",
+      "timestamp": "2026-07-09T12:28:44.212060"
+    }
+  },
+  {
+    "text": "Job: Founding Engineer @ Vela | Solving Scheduling\nCompany: Vela\nLocation: Remote\nSalary: $110K - $200K\nSource: work-at-a-startup\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong fit on remote, salary, and founding engineer appeal, but scheduling/logistics domain differs from Chris's construction expertise and AI automation focus; lacks clarity on whether role involves AI/automation vs. traditional backend engineering.\nResume routed: ai-engineer\nApply URL: https://account.ycombinator.com/authenticate?continue=https%3A%2F%2Fwww.workatastartup.com%2Fapplication%3Fsignup_job_id%3D94537&defaults%5BsignUpActive%5D=true&defaults%5Bwaas_company%5D=31264\nScored on: 2026-07-09T12:28:52.864176",
+    "metadata": {
+      "company": "Vela",
+      "job_title": "Founding Engineer @ Vela | Solving Scheduling",
+      "score": 72,
+      "url": "https://account.ycombinator.com/authenticate?continue=https%3A%2F%2Fwww.workatastartup.com%2Fapplication%3Fsignup_job_id%3D94537&defaults%5BsignUpActive%5D=true&defaults%5Bwaas_company%5D=31264",
+      "timestamp": "2026-07-09T12:28:52.864176"
+    }
+  },
+  {
+    "text": "Job: Founding Software Engineer\nCompany: Lance\nLocation: Remote\nSalary: $100K - $170K\nSource: work-at-a-startup\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment on remote, salary, and founding engineer appeal, but job description lacks details on AI/automation focus\u2014risk of traditional full-stack role masquerading as startup opportunity.\nResume routed: ai-engineer\nApply URL: https://account.ycombinator.com/authenticate?continue=https%3A%2F%2Fwww.workatastartup.com%2Fapplication%3Fsignup_job_id%3D92562&defaults%5BsignUpActive%5D=true&defaults%5Bwaas_company%5D=31089\nScored on: 2026-07-09T12:29:08.689470",
+    "metadata": {
+      "company": "Lance",
+      "job_title": "Founding Software Engineer",
+      "score": 72,
+      "url": "https://account.ycombinator.com/authenticate?continue=https%3A%2F%2Fwww.workatastartup.com%2Fapplication%3Fsignup_job_id%3D92562&defaults%5BsignUpActive%5D=true&defaults%5Bwaas_company%5D=31089",
+      "timestamp": "2026-07-09T12:29:08.689470"
+    }
+  },
+  {
+    "text": "Job: ML Engineer\nCompany: Jarmin\nLocation: Remote\nSalary: $130K - $180K\nSource: work-at-a-startup\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong salary match and remote alignment with AI automation background, but generic ML Engineer title lacks specificity on Claude/MCP/agentic workflows that are Chris's core strengths.\nResume routed: ai-engineer\nApply URL: https://account.ycombinator.com/authenticate?continue=https%3A%2F%2Fwww.workatastartup.com%2Fapplication%3Fsignup_job_id%3D95906&defaults%5BsignUpActive%5D=true&defaults%5Bwaas_company%5D=30972\nScored on: 2026-07-09T12:29:23.306340",
+    "metadata": {
+      "company": "Jarmin",
+      "job_title": "ML Engineer",
+      "score": 72,
+      "url": "https://account.ycombinator.com/authenticate?continue=https%3A%2F%2Fwww.workatastartup.com%2Fapplication%3Fsignup_job_id%3D95906&defaults%5BsignUpActive%5D=true&defaults%5Bwaas_company%5D=30972",
+      "timestamp": "2026-07-09T12:29:23.306340"
+    }
+  },
+  {
+    "text": "Job: Founding Engineer\nCompany: Sourcebot\nLocation: Remote\nSalary: $140K - $200K\nSource: work-at-a-startup\nJob type: full-time\nScore: 72/100\nScoring rationale: Strong alignment on remote, salary exceeds target, and founding role leverages full AI/automation stack, but job description lacks detail on whether it emphasizes Claude Code, MCP infrastructure, or general AI engineering\u2014requires clarification on tech stack fit.\nResume routed: ai-engineer\nApply URL: https://account.ycombinator.com/authenticate?continue=https%3A%2F%2Fwww.workatastartup.com%2Fapplication%3Fsignup_job_id%3D96308&defaults%5BsignUpActive%5D=true&defaults%5Bwaas_company%5D=30946\nScored on: 2026-07-09T12:29:30.863444",
+    "metadata": {
+      "company": "Sourcebot",
+      "job_title": "Founding Engineer",
+      "score": 72,
+      "url": "https://account.ycombinator.com/authenticate?continue=https%3A%2F%2Fwww.workatastartup.com%2Fapplication%3Fsignup_job_id%3D96308&defaults%5BsignUpActive%5D=true&defaults%5Bwaas_company%5D=30946",
+      "timestamp": "2026-07-09T12:29:30.863444"
     }
   }
 ]
