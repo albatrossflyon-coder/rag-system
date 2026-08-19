@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/landing-page-demo.gif" alt="rag-system landing page — a RAG system that shows its work, with a live pipeline mockup that highlights the matching file and description as it types through each retrieval stage" width="100%"/>
+  <img src="docs/landing-page-demo.gif" alt="rag-system landing page: a RAG system that shows its work, with a live pipeline mockup that highlights the matching file and description as it types through each retrieval stage" width="100%"/>
 </p>
 
 <p align="center">
@@ -8,11 +8,11 @@
   <strong><a href="https://github.com/albatrossflyon-coder/rag-system">View on GitHub</a></strong>
 </p>
 
-> The buttons shown inside the GIF above are part of the mockup graphic, not a live page — use the real links directly above instead.
+> The buttons shown inside the GIF above are part of the mockup graphic, not a live page: use the real links directly above instead.
 
-A grounded retrieval-augmented generation system that started as a general-purpose RAG pipeline and grew into a self-evaluating knowledge engine: it answers questions, ranks live-scraped job leads, and drafts cover letters — all sourced only from a private corpus, with citations, never invented. It detects when its own sources disagree or have gone stale, learns from queries it initially failed to answer, and asks for clarification instead of guessing when it genuinely doesn't know.
+A grounded retrieval-augmented generation system that started as a general-purpose RAG pipeline and grew into a self-evaluating knowledge engine: it answers questions, ranks live-scraped job leads, and drafts cover letters: all sourced only from a private corpus, with citations, never invented. It detects when its own sources disagree or have gone stale, learns from queries it initially failed to answer, and asks for clarification instead of guessing when it genuinely doesn't know.
 
-**Try it live:** [`/docs`](https://rag-system-backend.fly.dev/docs) is a real, interactive Swagger UI for the deployed API — click "Try it out" on any endpoint to run it against a live, isolated demo corpus (real public job postings only, never the private one). No custom frontend deployed yet, but the API itself is real and running — `curl` examples below work the same way.
+**Try it live:** [`/docs`](https://rag-system-backend.fly.dev/docs) is a real, interactive Swagger UI for the deployed API: click "Try it out" on any endpoint to run it against a live, isolated demo corpus (real public job postings only, never the private one). No custom frontend deployed yet, but the API itself is real and running: `curl` examples below work the same way.
 
 ---
 
@@ -33,48 +33,48 @@ Query
   → Claude generation, grounded strictly to retrieved context, flags source contradictions inline
   → Citation verification (existence + semantic support + staleness per claim)
   → Confidence state (high / medium / insufficient / conflicting / stale)
-  → Knowledge-state agent decides: answer, or — if still insufficient after a widened
-    retry — ask a grounded clarifying question instead of guessing
+  → Knowledge-state agent decides: answer, or (if still insufficient after a widened
+    retry) ask a grounded clarifying question instead of guessing
   → Answer + citations + confidence + conflicts + action
 ```
 
-**Real hybrid retrieval, not a lexical trick wearing a "dense" label.** BM25 sparse scoring fused (RRF) with genuine semantic search — local embeddings ([fastembed](https://github.com/qdrant/fastembed), ONNX, no torch, no API key) indexed in a real persistent vector database ([Chroma](https://www.trychroma.com/), embedded, no server to run). A process restart on an unchanged corpus loads the existing index instead of re-embedding from scratch. No Pinecone required to run it (documented but unimplemented). Generation is a dependency-free `urllib` call to an Anthropic Messages API-compatible endpoint (configurable base URL/model, so it can be pointed at a proxy or alternate provider without touching code). The one real framework dependency is **LangGraph**, used for the agent's intent-routing state machine.
+**Real hybrid retrieval, not a lexical trick wearing a "dense" label.** BM25 sparse scoring fused (RRF) with genuine semantic search: local embeddings ([fastembed](https://github.com/qdrant/fastembed), ONNX, no torch, no API key) indexed in a real persistent vector database ([Chroma](https://www.trychroma.com/), embedded, no server to run). A process restart on an unchanged corpus loads the existing index instead of re-embedding from scratch. No Pinecone required to run it (documented but unimplemented). Generation is a dependency-free `urllib` call to an Anthropic Messages API-compatible endpoint (configurable base URL/model, so it can be pointed at a proxy or alternate provider without touching code). The one real framework dependency is **LangGraph**, used for the agent's intent-routing state machine.
 
 ## Why hybrid retrieval, and why a real agent instead of one Q&A endpoint
 
-Stock LLMs hallucinate on private data. This system grounds every answer in retrieved source passages and cites them — but the more interesting problem it solves is that **not every query is a similarity search**. "Rank my top 3 leads" shares almost no vocabulary with lead documents (which contain `Company:` / `Score: 87/100`, not the word "rank"), so lexical or dense retrieval alone reliably misses it. The LangGraph agent classifies intent first and takes a different path for `rank` (load the scored-leads corpus directly) versus `answer`/`draft` (real retrieval + reranking) — a real bug this caught and fixed, not a theoretical design choice.
+Stock LLMs hallucinate on private data. This system grounds every answer in retrieved source passages and cites them, but the more interesting problem it solves is that **not every query is a similarity search**. "Rank my top 3 leads" shares almost no vocabulary with lead documents (which contain `Company:` / `Score: 87/100`, not the word "rank"), so lexical or dense retrieval alone reliably misses it. The LangGraph agent classifies intent first and takes a different path for `rank` (load the scored-leads corpus directly) versus `answer`/`draft` (real retrieval + reranking): a real bug this caught and fixed, not a theoretical design choice.
 
 ## Features
 
 ### Core retrieval
 
-- **Hybrid retrieval** — BM25 sparse scoring + real local semantic embeddings in a persistent Chroma vector DB, fused via RRF, near-duplicate chunks collapsed before the final cut
-- **Hierarchical (document-then-chunk) ranking** — ranks at the document level first, then only lets chunks from the top-ranked documents compete for the final cut, so a document with several genuinely relevant chunks wins over an isolated one-off match elsewhere
-- **Personalized retrieval** — an optional, hand-edited list of "current focus" topics boosts matching content, on top of the same multiplier chain as recency/authority scoring
-- **Knowledge graph retrieval boost** — a lightweight document-entity graph built from real cross-references in the corpus; a document connected to whatever the query mentions gets boosted, even if it scores poorly on raw text similarity
-- **Learning from failed searches** — when a query only resolves after a widened retry, the source(s) that actually answered it are remembered and boosted for similar future queries
-- **LangGraph agent** — classifies each query as `answer`, `rank`, or `draft` and routes accordingly, rather than forcing every request through one generic RAG path
+- **Hybrid retrieval**: BM25 sparse scoring + real local semantic embeddings in a persistent Chroma vector DB, fused via RRF, near-duplicate chunks collapsed before the final cut
+- **Hierarchical (document-then-chunk) ranking**: ranks at the document level first, then only lets chunks from the top-ranked documents compete for the final cut, so a document with several genuinely relevant chunks wins over an isolated one-off match elsewhere
+- **Personalized retrieval**: an optional, hand-edited list of "current focus" topics boosts matching content, on top of the same multiplier chain as recency/authority scoring
+- **Knowledge graph retrieval boost**: a lightweight document-entity graph built from real cross-references in the corpus; a document connected to whatever the query mentions gets boosted, even if it scores poorly on raw text similarity
+- **Learning from failed searches**: when a query only resolves after a widened retry, the source(s) that actually answered it are remembered and boosted for similar future queries
+- **LangGraph agent**: classifies each query as `answer`, `rank`, or `draft` and routes accordingly, rather than forcing every request through one generic RAG path
 
 ### Trust & verification
 
-- **Citation verification** — every `[Source: X]` claim is checked two ways: did the model cite a source that actually exists in the retrieved context, and does that source's content actually semantically support the claim (embedding similarity, not just trust)
-- **Freshness flags** — a source older than 90 days gets flagged `stale` per citation, distinct from (and in addition to) the ranking-time recency boost
-- **Contradiction detection** — when two retrieved sources genuinely disagree, the generator flags it inline and explains which is more current, based on dates in the context; embedding similarity can't do this (contradicting sentences on the same topic sit close together in vector space), so this is generation-based, not a second retrieval pass
-- **5-state confidence model** — every answer carries `high_confidence` / `medium_confidence` / `insufficient_evidence` / `conflicting_evidence` / `stale_evidence`, derived from real signals (rerank score, source count, citation-check results, staleness, detected conflicts) — no second LLM call
-- **Knowledge-state agent** — acts on the confidence state instead of only reporting it: if a query is still insufficient after a genuine widened retry, the API returns `action: "clarify"` and a real clarifying question naming the closest material actually found, instead of a fabricated or flatly unhelpful answer
+- **Citation verification**: every `[Source: X]` claim is checked two ways: did the model cite a source that actually exists in the retrieved context, and does that source's content actually semantically support the claim (embedding similarity, not just trust)
+- **Freshness flags**: a source older than 90 days gets flagged `stale` per citation, distinct from (and in addition to) the ranking-time recency boost
+- **Contradiction detection**: when two retrieved sources genuinely disagree, the generator flags it inline and explains which is more current, based on dates in the context; embedding similarity can't do this (contradicting sentences on the same topic sit close together in vector space), so this is generation-based, not a second retrieval pass
+- **5-state confidence model**: every answer carries `high_confidence` / `medium_confidence` / `insufficient_evidence` / `conflicting_evidence` / `stale_evidence`, derived from real signals (rerank score, source count, citation-check results, staleness, detected conflicts): no second LLM call
+- **Knowledge-state agent**: acts on the confidence state instead of only reporting it: if a query is still insufficient after a genuine widened retry, the API returns `action: "clarify"` and a real clarifying question naming the closest material actually found, instead of a fabricated or flatly unhelpful answer
 
 ### Evaluation
 
-- **Deterministic eval benchmark** (`/eval/run`, personal corpus only) — a small hand-curated Q&A set run through the real pipeline end to end, reporting measured retrieval hit rate, retrieval precision, citation support rate, hallucination rate, confidence-state distribution, latency, and real input/output token counts — no LLM judge dependency
-- **Ragas evaluation** (optional, unwired) — faithfulness ≥ 0.75, answer relevancy ≥ 0.80; the deterministic benchmark above is what actually runs today
+- **Deterministic eval benchmark** (`/eval/run`, personal corpus only): a small hand-curated Q&A set run through the real pipeline end to end, reporting measured retrieval hit rate, retrieval precision, citation support rate, hallucination rate, confidence-state distribution, latency, and real input/output token counts: no LLM judge dependency
+- **Ragas evaluation** (optional, unwired): faithfulness ≥ 0.75, answer relevancy ≥ 0.80; the deterministic benchmark above is what actually runs today
 
 ### Product surface
 
-- **Isolated public demo corpus** — a second, completely separate stack (`/demo/ask`) indexed only from real public job postings (including a self-labeled synthetic conflicting pair used to demo contradiction detection live), so it can be tried without ever exposing the private corpus. Personalization and failed-search learning are deliberately not applied here — no reason to bias what an anonymous visitor sees.
-- **Cover letter drafting** — grounds every claim in the actual candidate background and job details present in the retrieved context; explicitly instructed not to invent employers or details
-- **Lead ranking** — only ranks entries with a real, explicit `Score: N/100` field from live-scraped leads, refusing to substitute anything else if none are present
-- **MCP server** (`mcp_server.py`) — exposes the whole agent as a single `ask_job_leads` tool directly inside Claude Code
-- **Next.js chat frontend** — `/chat` endpoint wired to a real UI, not just a curl-only API (not yet deployed publicly — see Roadmap)
+- **Isolated public demo corpus**: a second, completely separate stack (`/demo/ask`) indexed only from real public job postings (including a self-labeled synthetic conflicting pair used to demo contradiction detection live), so it can be tried without ever exposing the private corpus. Personalization and failed-search learning are deliberately not applied here: no reason to bias what an anonymous visitor sees.
+- **Cover letter drafting**: grounds every claim in the actual candidate background and job details present in the retrieved context; explicitly instructed not to invent employers or details
+- **Lead ranking**: only ranks entries with a real, explicit `Score: N/100` field from live-scraped leads, refusing to substitute anything else if none are present
+- **MCP server** (`mcp_server.py`): exposes the whole agent as a single `ask_job_leads` tool directly inside Claude Code
+- **Next.js chat frontend**: `/chat` endpoint wired to a real UI, not just a curl-only API (not yet deployed publicly: see Roadmap)
 
 ## Quick Start
 
@@ -126,18 +126,18 @@ cd frontend && npm install && npm run dev
 | `ANTHROPIC_BASE_URL` | No | Defaults to `https://api.anthropic.com/v1/messages`. Point at any Anthropic Messages API-compatible endpoint |
 | `ANTHROPIC_MODEL` | No | Defaults to `claude-sonnet-4-6` |
 | `COHERE_API_KEY` | No | Cohere reranking (falls back to local embedding-similarity reranking) |
-| `PINECONE_API_KEY` | No | Documented, not currently wired — local BM25 + Chroma retrieval is what actually runs |
+| `PINECONE_API_KEY` | No | Documented, not currently wired: local BM25 + Chroma retrieval is what actually runs |
 | `RETRIEVAL_TOP_K` / `RERANK_TOP_K` | No | Defaults: 10 / 5 |
 | `CHUNK_MAX_TOKENS` / `CHUNK_OVERLAP` | No | Defaults: 1024 / 100 |
-| `DEMO_CORPUS_PATH` | No | Defaults to `data/corpus-demo/` — the isolated public demo corpus |
+| `DEMO_CORPUS_PATH` | No | Defaults to `data/corpus-demo/`: the isolated public demo corpus |
 | `PUBLIC_DEPLOYMENT` | No | When `true`, the personal corpus/agent is never constructed (not just route-gated) and `/ask`, `/chat`, `/eval/run`, `/metrics` all 404. Set on the public Fly.io deployment |
-| `ACTIVE_FOCUS_TOPICS` | No | Comma-separated, e.g. `job search,rag-system`. Hand-edited as priorities shift, not redeployed — boosts matching content in the personal corpus only. Default: `job search,rag-system` |
+| `ACTIVE_FOCUS_TOPICS` | No | Comma-separated, e.g. `job search,rag-system`. Hand-edited as priorities shift, not redeployed: boosts matching content in the personal corpus only. Default: `job search,rag-system` |
 
 ## Project Structure
 
 ```
 rag-system/
-├── api/main.py              # FastAPI — /ask, /demo/ask, /chat, /eval/run, /health, /metrics
+├── api/main.py              # FastAPI: /ask, /demo/ask, /chat, /eval/run, /health, /metrics
 ├── mcp_server.py             # ask_job_leads MCP tool for Claude Code
 ├── eval_benchmark.py          # Deterministic quality benchmark, no LLM judge
 ├── ingest_job_hunter_leads.py # Pulls live scored leads from job-hunter into the corpus
@@ -167,7 +167,7 @@ rag-system/
 
 Benchmarked against 10 major commercial RAG platforms (Azure AI Search, Bedrock Knowledge Bases,
 Vertex AI RAG Engine, OpenAI Vector Stores, Pinecone, Elastic, Databricks, Weaviate, LlamaIndex,
-Cohere) plus recent research (GraphRAG, LightRAG, GRADRAG) — see [`ROADMAP.md`](ROADMAP.md) for the
+Cohere) plus recent research (GraphRAG, LightRAG, GRADRAG): see [`ROADMAP.md`](ROADMAP.md) for the
 full comparison and what's next: query rewriting/routing, context compression, true multi-hop
 retrieval, structured/table/multimodal retrieval, semantic caching, model routing, and
 permission-aware retrieval.
