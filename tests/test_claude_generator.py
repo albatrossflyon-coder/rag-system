@@ -1,8 +1,10 @@
+import io
 import json
 import sys
 import unittest
-from pathlib import Path
 from unittest.mock import MagicMock, patch
+from urllib import error
+from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -39,6 +41,57 @@ class CallClaudeUsageTests(unittest.TestCase):
         text, usage = call_claude("system", "user", return_usage=True)
         self.assertEqual(text, "hello")
         self.assertEqual(usage, {"input_tokens": 10, "output_tokens": 5})
+
+
+class CallClaudeFallbackTests(unittest.TestCase):
+    """A missing/failed Anthropic key must route to a fallback provider, not crash."""
+
+    @patch("src.generation.claude_generator._call_openai_compatible")
+    @patch("src.generation.claude_generator.os.getenv")
+    @patch("src.generation.claude_generator.settings")
+    def test_no_anthropic_key_uses_fallback(self, mock_settings, mock_getenv, mock_oai):
+        mock_settings.anthropic_api_key = None
+        mock_getenv.side_effect = lambda k, d=None: "or-key" if k == "OPENROUTER_API_KEY" else None
+        mock_oai.return_value = ("fallback answer", {"total_tokens": 3})
+
+        self.assertEqual(call_claude("system", "user"), "fallback answer")
+        mock_oai.assert_called_once()
+
+    @patch("src.generation.claude_generator.os.getenv")
+    @patch("src.generation.claude_generator.settings")
+    def test_no_keys_at_all_raises_helpful_error(self, mock_settings, mock_getenv):
+        mock_settings.anthropic_api_key = None
+        mock_getenv.return_value = None
+
+        with self.assertRaises(RuntimeError) as ctx:
+            call_claude("system", "user")
+        self.assertIn("OPENROUTER_API_KEY", str(ctx.exception))
+
+    @patch("src.generation.claude_generator._call_openai_compatible")
+    @patch("src.generation.claude_generator.request.urlopen")
+    @patch("src.generation.claude_generator.os.getenv")
+    @patch("src.generation.claude_generator.settings")
+    def test_anthropic_5xx_falls_back(self, mock_settings, mock_getenv, mock_urlopen, mock_oai):
+        mock_settings.anthropic_api_key = "test-key"
+        mock_settings.anthropic_base_url = None
+        mock_getenv.side_effect = lambda k, d=None: "g-key" if k == "GEMINI_API_KEY" else None
+        mock_urlopen.side_effect = error.HTTPError("url", 503, "overloaded", {}, io.BytesIO(b"overloaded"))
+        mock_oai.return_value = ("recovered", {})
+
+        self.assertEqual(call_claude("system", "user"), "recovered")
+
+    @patch("src.generation.claude_generator._call_openai_compatible")
+    @patch("src.generation.claude_generator.request.urlopen")
+    @patch("src.generation.claude_generator.os.getenv")
+    @patch("src.generation.claude_generator.settings")
+    def test_anthropic_unreachable_falls_back(self, mock_settings, mock_getenv, mock_urlopen, mock_oai):
+        mock_settings.anthropic_api_key = "test-key"
+        mock_settings.anthropic_base_url = None
+        mock_getenv.side_effect = lambda k, d=None: "m-key" if k == "MISTRAL_API_KEY" else None
+        mock_urlopen.side_effect = error.URLError("connection refused")
+        mock_oai.return_value = ("recovered", {})
+
+        self.assertEqual(call_claude("system", "user"), "recovered")
 
 
 if __name__ == "__main__":

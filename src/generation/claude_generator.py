@@ -79,6 +79,39 @@ def _call_openai_compatible(
     return text, body.get("usage", {})
 
 
+def _fallback_generate(system_prompt, user_message, max_tokens, last_error=None):
+    """Try each OpenAI-compatible fallback provider in order (OpenRouter, Gemini,
+    Mistral -- see FALLBACK_PROVIDERS). Returns (text, usage); raises the last
+    provider error, or last_error, if every configured provider fails or none is set."""
+    last: Exception = last_error or RuntimeError(
+        "No LLM provider configured -- set ANTHROPIC_API_KEY or one of "
+        "OPENROUTER_API_KEY / GEMINI_API_KEY / MISTRAL_API_KEY."
+    )
+    for provider in FALLBACK_PROVIDERS:
+        fallback_key = os.getenv(provider["api_key_env"])
+        if not fallback_key:
+            continue
+        try:
+            return _call_openai_compatible(
+                provider["base_url"],
+                fallback_key,
+                provider["model"],
+                system_prompt,
+                user_message,
+                max_tokens,
+            )
+        except Exception as fallback_exc:  # try the next provider
+            last = fallback_exc
+    raise last
+
+
+def _llm_provider_configured() -> bool:
+    """True if any generation path has a key: Anthropic, or any fallback provider."""
+    if settings.anthropic_api_key or os.getenv("ANTHROPIC_API_KEY"):
+        return True
+    return any(os.getenv(p["api_key_env"]) for p in FALLBACK_PROVIDERS)
+
+
 def call_claude(
     system_prompt: str,
     user_message: str,
@@ -96,7 +129,11 @@ def call_claude(
     """
     api_key = settings.anthropic_api_key or os.getenv("ANTHROPIC_API_KEY")
     if not api_key:
-        raise RuntimeError("ANTHROPIC_API_KEY is required to call Claude.")
+        # No Anthropic key: go straight to the OpenAI-compatible fallbacks rather
+        # than crash -- never configuring Anthropic (or it being down) shouldn't
+        # take generation with it. Raises only if no fallback key is set either.
+        text, usage = _fallback_generate(system_prompt, user_message, max_tokens)
+        return (text, usage) if return_usage else text
 
     payload = {
         "model": model,
@@ -127,27 +164,21 @@ def call_claude(
         if not _should_fallback(exc.code, detail):
             raise RuntimeError(f"Anthropic API request failed: {detail}") from exc
 
-        last_error: Exception = RuntimeError(f"Anthropic API request failed: {detail}")
-        text = usage = None
-        for provider in FALLBACK_PROVIDERS:
-            fallback_key = os.getenv(provider["api_key_env"])
-            if not fallback_key:
-                continue
-            try:
-                text, usage = _call_openai_compatible(
-                    provider["base_url"],
-                    fallback_key,
-                    provider["model"],
-                    system_prompt,
-                    user_message,
-                    max_tokens,
-                )
-                break
-            except Exception as fallback_exc:
-                last_error = fallback_exc
-                continue
-        if text is None:
-            raise last_error
+        text, usage = _fallback_generate(
+            system_prompt,
+            user_message,
+            max_tokens,
+            last_error=RuntimeError(f"Anthropic API request failed: {detail}"),
+        )
+    except error.URLError as exc:
+        # Network-level failure reaching Anthropic (DNS, refused, timeout) -- same
+        # "don't let one provider take generation down" case as an HTTP 5xx.
+        text, usage = _fallback_generate(
+            system_prompt,
+            user_message,
+            max_tokens,
+            last_error=RuntimeError(f"Could not reach Anthropic API: {exc.reason}"),
+        )
 
     if return_usage:
         return text, usage
@@ -160,7 +191,6 @@ class ClaudeGenerator:
     def __init__(self, model: str = settings.anthropic_model, max_tokens: int = 1200):
         self.model = model
         self.max_tokens = max_tokens
-        self.api_key = settings.anthropic_api_key or os.getenv("ANTHROPIC_API_KEY")
         self.system_prompt = """You are a helpful assistant answering questions based on provided context.
 
 IMPORTANT RULES:
@@ -175,8 +205,11 @@ IMPORTANT RULES:
         """Generate an answer from a reranked context list."""
         if not context:
             raise ValueError("No retrieved context is available to answer from.")
-        if not self.api_key:
-            raise RuntimeError("ANTHROPIC_API_KEY is required to generate answers.")
+        if not _llm_provider_configured():
+            raise RuntimeError(
+                "No LLM provider configured -- set ANTHROPIC_API_KEY or one of "
+                "OPENROUTER_API_KEY / GEMINI_API_KEY / MISTRAL_API_KEY."
+            )
 
         context_text = "\n\n".join(
             f"[Source: {document.get('source', 'unknown')}]\n{document['content']}"

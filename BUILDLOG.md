@@ -351,3 +351,23 @@ Chris was billed ~$2 for the first 3-4 days of Sept. A prior session's attempt t
 2. (optional) revert the two `fly.toml` flags to `true` / `1` for always-on.
 3. `fly deploy` — Fly recreates the machine and reattaches `rag_cache` at `/app/data/.chroma_cache` automatically.
 4. Verify: `fly status --app rag-system-backend`, `fly logs --app rag-system-backend`, hit the health endpoint on port 8080.
+
+## Session — 2026-09-04 (~4:00 AM CDT, TIC 1) — generation no longer hard-depends on ANTHROPIC_API_KEY
+
+**What broke:** `ClaudeGenerator` / `call_claude()` raised `RuntimeError("ANTHROPIC_API_KEY is required")` if that one env var was unset. The OpenRouter→Gemini→Mistral fallback chain (added 2026-08-19 after the Anthropic-credit blowout) was only reachable *inside* the `except HTTPError` handler — so with no Anthropic key at all, you never got there. Egg, one basket: rag-system on the Oracle VPS couldn't do generation on free keys.
+
+**Root cause:** two unconditional key gates that ran before any fallback logic — `call_claude()` line ~131 and `ClaudeGenerator.generate()` line ~178.
+
+**Changed** (`src/generation/claude_generator.py`):
+- New `_fallback_generate(system_prompt, user_message, max_tokens, last_error=None)` — the provider-fallback loop extracted out of the `except` block; raises the last provider error if all fail or none is configured.
+- New `_llm_provider_configured()` — True if `ANTHROPIC_API_KEY` **or** any of `OPENROUTER_API_KEY` / `GEMINI_API_KEY` / `MISTRAL_API_KEY` is set.
+- No Anthropic key → `call_claude()` goes straight to `_fallback_generate()` instead of raising.
+- Added `except error.URLError` → network-unreachable Anthropic (DNS/refused/timeout) also falls back, same as a 5xx.
+- `generate()` gate: `if not self.api_key` → `if not _llm_provider_configured()`.
+- Removed the now-dead `self.api_key` attribute (OCR finding).
+
+**Scan (step 3):** semgrep (`p/python`, `p/security-audit`, `p/secrets`, `p/command-injection`) — 2 findings, both `dynamic-urllib-use-detected` on pre-existing `request.urlopen` lines (76, 156) NOT touched by this diff; URLs are hardcoded provider endpoints + the `anthropic_base_url` config value, no attacker-controlled path to `file://`. Not in scope, not real. vuln-hunter `scan_diff` was attempted but its background fork returned empty (0 tool calls) — semgrep is the New-Repo-Security-Scan-Rule fallback and covered it. OCR (delegate mode): 1 Medium (dead `self.api_key`), fixed; no High.
+
+**Test (step 4):** full `pytest tests/` — **49 passed** (was 45; +4 new in `tests/test_claude_generator.py`: no-key→fallback, no-keys→helpful error, Anthropic-5xx→fallback, Anthropic-unreachable→fallback). `python -m ast` parse clean.
+
+**Status: fix committed + pushed to `main`. Live activation pending** — the deployed Coolify container needs a fallback key (`OPENROUTER_API_KEY` / `GEMINI_API_KEY` / `MISTRAL_API_KEY`) set as an env var + a redeploy for `/ask` to actually generate; retrieval already works without it.
