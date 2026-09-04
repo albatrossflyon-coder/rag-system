@@ -30,6 +30,11 @@ FALLBACK_PROVIDERS = [
         "api_key_env": "MISTRAL_API_KEY",
         "model": "devstral-2512",
     },
+    {
+        "base_url": "https://apihub.agnes-ai.com/v1/chat/completions",
+        "api_key_env": "AGNES_API_KEY",
+        "model": "agnes-2.5-flash",
+    },
 ]
 
 # Credit/billing exhaustion from Anthropic (the actual incident this repo needs
