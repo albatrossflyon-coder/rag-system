@@ -333,3 +333,21 @@ Once scoped this way, item 9 -- originally flagged as "the biggest, its own arch
 **Step 4 (Test)**: no app code changed, so no new tests needed. Full existing suite re-run to confirm nothing broke: 45/45 pass.
 
 **Status**: fixed, scanned clean, tests pass, verified live twice (uncached first boot + cached fast restart). Committed and pushed.
+
+## Session — 2026-09-04 (2026-09-04, ~2:45 AM CDT, TIC 1) — Fly.io backend DISENGAGED (cost control)
+
+Chris was billed ~$2 for the first 3-4 days of Sept. A prior session's attempt to stop the Fly machines used `fly machine stop`, which `min_machines_running: 1` reverts within seconds (see vault `reference-fly-min-machines-running-overrides-manual-stop`). `rag-system-backend` had quietly come back "started" (2 GB machine, region iad). Shut down properly this session.
+
+**What was done on Fly.io:**
+- `fly scale count 0 --app rag-system-backend` → machine `e82d1e63b24328` **destroyed**. App now `suspended`. Zero compute billing.
+- Edited this repo's `fly.toml`: `auto_start_machines` `true`→`false`, `min_machines_running` `1`→`0` — so a future `fly deploy` doesn't silently re-pin an always-on machine.
+- **Volume KEPT:** `rag_cache` (`vol_4ql3x02g7y7eg9wr`, 1 GB, region iad) — still attached, holds the ChromaDB cache at `/app/data/.chroma_cache`. ~$0.15/mo. NOT destroyed — no progress lost, and the cache regenerates anyway.
+- No CI/auto-deploy exists for this app (last deploy was manual, v12 on 2026-08-18). Nothing on Fly's side can restart it now — only a manual `fly deploy`.
+
+**Plan:** rag-system is being migrated to the Oracle A1 VPS (Ubuntu 24.04, `64.181.205.204`) under Coolify to drop Fly entirely. This disengage is the interim step.
+
+**To turn the Fly backend back ON:**
+1. `cd C:\Repos\rag-system`
+2. (optional) revert the two `fly.toml` flags to `true` / `1` for always-on.
+3. `fly deploy` — Fly recreates the machine and reattaches `rag_cache` at `/app/data/.chroma_cache` automatically.
+4. Verify: `fly status --app rag-system-backend`, `fly logs --app rag-system-backend`, hit the health endpoint on port 8080.
