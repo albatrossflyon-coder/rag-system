@@ -371,3 +371,43 @@ Chris was billed ~$2 for the first 3-4 days of Sept. A prior session's attempt t
 **Test (step 4):** full `pytest tests/` — **49 passed** (was 45; +4 new in `tests/test_claude_generator.py`: no-key→fallback, no-keys→helpful error, Anthropic-5xx→fallback, Anthropic-unreachable→fallback). `python -m ast` parse clean.
 
 **Status: fix committed + pushed to `main`. Live activation pending** — the deployed Coolify container needs a fallback key (`OPENROUTER_API_KEY` / `GEMINI_API_KEY` / `MISTRAL_API_KEY`) set as an env var + a redeploy for `/ask` to actually generate; retrieval already works without it.
+
+## Session — 2026-09-04 (~11:20 AM CDT, TIC 1) — generation now actually routed through CLIProxyAPI, not just capable of it
+
+**Context:** the 2026-09-04 4:00 AM entry above made generation resilient to a missing `ANTHROPIC_API_KEY` (fallback chain to OpenRouter/Gemini/Mistral/Agnes direct keys). That fallback chain was live on the Coolify deployment, using `AGNES_API_KEY` directly against Agnes AI's own endpoint — no pooled backup if that one key ever runs dry.
+
+**What changed:** `settings.py` already exposed `anthropic_base_url` / `anthropic_api_key` / `anthropic_model` (read from `ANTHROPIC_BASE_URL` / `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL`), and `claude_generator.py`'s primary path already used them — this was tested successfully once before (see the CLIProxyAPI local/`nemotron-nano` note referenced in this repo's history) but the env vars never carried over to the Coolify VPS deployment, so the live app fell straight to the direct-Agnes fallback path with zero code awareness of CLIProxyAPI.
+
+**No code changes needed.** Set three env vars on the live Coolify app (`qriioeh1dklazkiff7r5rsrm`):
+- `ANTHROPIC_BASE_URL=http://cliproxyapi:8317/v1/messages` (CLIProxyAPI's second/VPS instance, same host, joined to Coolify's shared `coolify` Docker network for name resolution — see `CLIProxyAPI/BUILDLOG.md` same date)
+- `ANTHROPIC_API_KEY=clip-5989e3d7009600139475b41b46a1a079` (CLIProxyAPI's own inbound key)
+- `ANTHROPIC_MODEL=agnes-ai-flash` (the model alias, not a raw provider name — CLIProxyAPI resolves it)
+
+Names are misleading now that Anthropic isn't actually involved (`ANTHROPIC_*` is legacy naming from when this path only ever called real Anthropic) — functionally it's just "base URL + bearer key + model," pointed at CLIProxyAPI instead.
+
+**Real gotcha hit during this:** `POST /api/v1/applications/{uuid}/restart` (Coolify) does **not** re-inject updated environment variables into a running container — confirmed directly: container `StartedAt` didn't change and `docker exec ... env` showed zero `ANTHROPIC_*` vars after a "successful" restart. Had to use `POST /api/v1/applications/{uuid}/start` instead (`action_deploy`, a real rebuild/recreate), which correctly picked up the new env vars. `/restart` vs `/start` is not obvious from Coolify's own naming — worth remembering for any future env var change on this or any other Coolify Application resource.
+
+**Verified end-to-end, not assumed:** confirmed the new container's actual env vars via `docker exec`, then a real `/ask` request (`"What is a RAG system?"`) returned a real coherent answer, cross-checked against CLIProxyAPI's own container logs which independently show the matching inbound request: `POST /v1/messages` → `200` → `2.355s`. Both sides agree.
+
+**Why this matters:** `AGNES_API_KEY` is now redundant as rag-system's own direct env var (still set, unused by this path) — the actual live path is CLIProxyAPI's `agnes-ai` provider pool, which has multiple keys already (see `CLIProxyAPI/config.yaml`, `agnes-ai` block) plus 27 other providers CLIProxyAPI can fail over to if Agnes itself goes down, versus the old single-key direct dependency.
+
+**Commit status:** no code changes, nothing to commit — this was entirely environment/infrastructure configuration on the live Coolify app. This entry is the durable record.
+
+## Session - 2026-09-07 08:10 AM CDT (TIC 1) - Added a thin CLI adapter (`cli.py`) so the herdr roster can drive this RAG system without the MCP server being wired into a Claude config
+
+**What was built:** `cli.py` at repo root, an argparse adapter (matches `query_local.py` and the ingest scripts, which all use argparse). No retrieval / ranking / generation logic is reimplemented: each subcommand calls code that already exists.
+
+- `ask <question> [--json]`: reuses `mcp_server.py`'s already-built LangGraph agent. Importing `mcp_server` bootstraps the corpus and builds the agent exactly as the MCP tool does; the CLI then calls the same `agent.invoke({...})` that `ask_job_leads` calls. `--json` emits `{query, intent, answer, sources}`.
+- `status [--json]`: calls `query_local.build_pipeline()` to bootstrap the local corpus, then reports `pipeline_state` counts (documents, chunks, distinct source files) plus effective settings (corpus path, deployment env, whether the Anthropic / Cohere keys are set). No LLM key needed (embedding + rerank are local).
+- `ingest leads [--min-score N] [--source PATH]` and `ingest vault`: spawn `ingest_job_hunter_leads.py` / `ingest_vault_notes.py`, passing their existing flags through.
+
+**Files changed:** `cli.py` (new), `BUILDLOG.md`.
+
+**What the test run showed:**
+- `--help` for the top parser and every subcommand / sub-subcommand: clean.
+- `status` and `status --json`: bootstrapped the real local corpus and reported `ready=True, documents=119, chunks=165` across 9 distinct source files.
+- `ingest leads --min-score 80`: ran the real script, wrote 76 leads to `data/corpus/job-hunter-leads.json` (test's regenerated copy was restored afterward).
+- `ingest vault`: ran the real script, copied the two curated career notes into `data/corpus/vault/` (the one refreshed tracked file was reverted after the test).
+- `ask "..." --json`: wiring verified end-to-end. The corpus bootstrapped, the agent built, and `agent.invoke` ran into `src/agent/graph.classify_intent` -> `call_claude`, which failed at the LLM call with `invalid_request_error: unknown provider for model nemotron-nano`. That is this repo's local `.env` (`ANTHROPIC_MODEL` / `ANTHROPIC_BASE_URL` pointed at a model alias the local CLIProxyAPI route does not resolve; the live Coolify app uses `agnes-ai-flash`), not a CLI defect. Per the task, `ask`'s arg parsing + adapter wiring were verified; a real generated answer needs a working LLM endpoint/model config.
+
+**Status:** built and tested locally. NOT committed, NOT pushed, left in the working tree per the task instruction.
