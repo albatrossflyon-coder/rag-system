@@ -16,20 +16,27 @@ function compareVersions(actual, floor) {
 }
 
 // The patched-version floors from the task dependency changes
+// plus the vulnerability fix version floors
+// Keys match the package-lock.json package keys (node_modules/${name})
 const floors = {
-  next: '16.5.3',
-  'eslint-config-next': '16.5.3',
-  nanoid: '3.3.20',
-  postcss: '8.5.35',
-  sharp: '0.35.6',
-  'source-map-js': '1.3.0'
+  'node_modules/cross-spawn': '7.1.0',
+  'node_modules/brace-expansion': '5.0.11',
+  'node_modules/browserslist': '4.28.6',
+  'node_modules/js-yaml': '4.3.1',
+  'node_modules/zod': '4.6.6',
+  'node_modules/next': '16.5.3',
+  'node_modules/eslint-config-next': '16.5.3',
+  'node_modules/nanoid': '3.3.20',
+  'node_modules/postcss': '8.5.35',
+  'node_modules/sharp': '0.35.6',
+  'node_modules/source-map-js': '1.3.0'
 };
 
 test('named dependencies meet their patched-version floors', () => {
   const lock = require('../package-lock.json');
 
   for (const [name, floor] of Object.entries(floors)) {
-    const actual = lock.packages[`node_modules/${name}`]?.version;
+    const actual = lock.packages[name]?.version;
     assert.ok(actual, `${name} is missing from package-lock.json`);
     assert.ok(
       compareVersions(actual, floor) >= 0,
