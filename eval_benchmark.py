@@ -1,18 +1,14 @@
 #!/usr/bin/env python3
 """Deterministic RAG quality benchmark -- no second LLM judge required.
 
-Runs a small hand-curated Q&A set through the real pipeline and reports
+Runs a hand-curated Q&A set through the real pipeline and reports
 measurable numbers: retrieval hit rate, retrieval precision, citation support
 rate, hallucination rate, confidence distribution, latency, token usage. Run
-directly (`python eval_benchmark.py`) or via the `/eval/run` API endpoint
-(reuses the already-indexed personal stack there).
+directly (`python eval_benchmark.py`, or `--retrieval-only` for a free check of the search alone) or via the `/eval/run` API endpoint
+(reuses the already-indexed stack there).
 
-ponytail: a real LLM-judge benchmark (Ragas, already vendored in
-src/evaluation/ragas_evaluator.py but unwired) would score answer quality
-more richly, but needs its own working judge LLM -- another point of
-failure this project has already hit once tonight (a dead Anthropic key).
-This benchmark's numbers are narrower but don't depend on a second AI call
-to produce them.
+The benchmark uses only public source files. Every question carries its own
+group and the source file or files that retrieval must find.
 """
 
 import re
@@ -20,13 +16,89 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List
 
-BENCHMARK: List[Dict[str, str]] = [
-    {"query": "What resume personas does job-hunter use?", "expected_source": "job-hunter.md"},
-    {"query": "What does career-ops do?", "expected_source": "career-ops.md"},
-    {"query": "What is Albatross AI?", "expected_source": "albatross-ai-business-context.md"},
-    {"query": "What is the Model Context Protocol?", "expected_source": "mcp-protocol.md"},
-    {"query": "What is Chris's technical background?", "expected_source": "chris-background-and-skills.md"},
+
+MCP_PROTOCOL = "data/corpus/mcp-protocol.md"
+SUPERINTENDENT_MCP = "data/corpus/superintendent-mcp.md"
+PUBLIC_JOBS = "data/corpus-demo/public-jobs-demo.json"
+
+BENCHMARK: List[Dict[str, Any]] = [
+    # one_fact: a single fact from a single public document.
+    {"query": "What does MCP stand for?", "expected_sources": [MCP_PROTOCOL], "group": "one_fact"},
+    {"query": "Which MCP transport option is described as the simplest?", "expected_sources": [MCP_PROTOCOL], "group": "one_fact"},
+    {"query": "Which resource types does the MCP protocol document list?", "expected_sources": [MCP_PROTOCOL], "group": "one_fact"},
+    {"query": "Which prompt types does the MCP protocol document list?", "expected_sources": [MCP_PROTOCOL], "group": "one_fact"},
+    {"query": "What status value appears in the MCP server response example?", "expected_sources": [MCP_PROTOCOL], "group": "one_fact"},
+    {"query": "In what programming language is the Superintendent MCP server written?", "expected_sources": [SUPERINTENDENT_MCP], "group": "one_fact"},
+    {"query": "Which official Rust SDK does the Superintendent MCP server use?", "expected_sources": [SUPERINTENDENT_MCP], "group": "one_fact"},
+    {"query": "Which transport does the Superintendent MCP server currently use?", "expected_sources": [SUPERINTENDENT_MCP], "group": "one_fact"},
+    {"query": "Which external APIs are listed as future integration points for the Superintendent MCP server?", "expected_sources": [SUPERINTENDENT_MCP], "group": "one_fact"},
+    {"query": "What command does the documentation give for a release build of the Superintendent MCP server?", "expected_sources": [SUPERINTENDENT_MCP], "group": "one_fact"},
+    {"query": "Which company posted the Cabin Cleaning Agent role?", "expected_sources": [PUBLIC_JOBS], "group": "one_fact"},
+    {"query": "In which location is the Sandblaster role at Tiger Calcium Services Inc. listed?", "expected_sources": [PUBLIC_JOBS], "group": "one_fact"},
+    {"query": "Which company posted the Brand Protection and Marketplace Compliance Analyst role?", "expected_sources": [PUBLIC_JOBS], "group": "one_fact"},
+    {"query": "Which company posted the Engineering Manager Thailand role?", "expected_sources": [PUBLIC_JOBS], "group": "one_fact"},
+
+    # two_documents: the answer needs both listed files, and both must be found.
+    {"query": "How do the MCP protocol transport options compare with the transport the Superintendent MCP server currently uses?", "expected_sources": [MCP_PROTOCOL, SUPERINTENDENT_MCP], "group": "two_documents"},
+    {"query": "Which resource types are defined in the MCP protocol document, and which of them does the Superintendent MCP server implement?", "expected_sources": [MCP_PROTOCOL, SUPERINTENDENT_MCP], "group": "two_documents"},
+    {"query": "Which prompt types are defined in the MCP protocol document, and which of them does the Superintendent MCP server implement?", "expected_sources": [MCP_PROTOCOL, SUPERINTENDENT_MCP], "group": "two_documents"},
+    {"query": "How does the request and response pattern in the MCP protocol document map to the Superintendent MCP server message loop?", "expected_sources": [MCP_PROTOCOL, SUPERINTENDENT_MCP], "group": "two_documents"},
+    {"query": "What does the MCP protocol document say MCP is, and how does the Superintendent MCP server implement it?", "expected_sources": [MCP_PROTOCOL, SUPERINTENDENT_MCP], "group": "two_documents"},
+    {"query": "Which transport does the Superintendent MCP server use now, and which future transports does the MCP protocol document mention?", "expected_sources": [MCP_PROTOCOL, SUPERINTENDENT_MCP], "group": "two_documents"},
+    {"query": "What is the Superintendent MCP server built on, and what does the MCP protocol document say MCP provides to AI models?", "expected_sources": [MCP_PROTOCOL, SUPERINTENDENT_MCP], "group": "two_documents"},
+    {"query": "What fields does the MCP protocol document specify for a resource response, and how does the Superintendent MCP server return responses?", "expected_sources": [MCP_PROTOCOL, SUPERINTENDENT_MCP], "group": "two_documents"},
+    {"query": "Which platform integrations are planned for the Superintendent MCP server, and which transport options does the MCP protocol document list?", "expected_sources": [MCP_PROTOCOL, SUPERINTENDENT_MCP], "group": "two_documents"},
+    {"query": "What stage is the Superintendent MCP server at, and what does the MCP protocol document say about its current and future transports?", "expected_sources": [MCP_PROTOCOL, SUPERINTENDENT_MCP], "group": "two_documents"},
+
+    # pay_figures: compensation figures in the public demo postings. These
+    # use the salary and rate fields of the public demo postings.
+    {"query": "What salary range is listed for the Outsite Business Development Representative posting?", "expected_sources": [PUBLIC_JOBS], "group": "pay_figures"},
+    {"query": "What hourly rate is listed for the Workada Data Labeling Specialists posting?", "expected_sources": [PUBLIC_JOBS], "group": "pay_figures"},
+    {"query": "What annual salary is listed for the STATLINX Patient Care Specialist posting?", "expected_sources": [PUBLIC_JOBS], "group": "pay_figures"},
+    {"query": "What OTE range is listed for the Credit Wellness Inside Sales Contractor posting?", "expected_sources": [PUBLIC_JOBS], "group": "pay_figures"},
+    {"query": "What hourly range is listed for the IAPWE Freelance Writer posting?", "expected_sources": [PUBLIC_JOBS], "group": "pay_figures"},
+    {"query": "What salary range is listed for the Coalition Technologies Remote Office Assistant posting?", "expected_sources": [PUBLIC_JOBS], "group": "pay_figures"},
+    {"query": "What hourly rate is listed for the TELUS Digital Content Reviewer posting?", "expected_sources": [PUBLIC_JOBS], "group": "pay_figures"},
+    {"query": "What is the sum of the lower bounds of the two Contoso Robotics Senior Platform Engineer pay ranges?", "expected_sources": [PUBLIC_JOBS], "group": "pay_figures"},
+
+    # no_answer: nothing in the public corpus answers these.
+    {"query": "What will the weather be like tomorrow in London?", "expected_sources": [], "group": "no_answer"},
+    {"query": "Who won the FIFA World Cup in 2026?", "expected_sources": [], "group": "no_answer"},
+    {"query": "What is the capital of Australia?", "expected_sources": [], "group": "no_answer"},
+    {"query": "How many stars are in the Milky Way?", "expected_sources": [], "group": "no_answer"},
+    {"query": "What is the current stock price of Apple?", "expected_sources": [], "group": "no_answer"},
+    {"query": "Who discovered penicillin and in what year?", "expected_sources": [], "group": "no_answer"},
+    {"query": "What is the square root of pi?", "expected_sources": [], "group": "no_answer"},
+    {"query": "What is the best movie of all time?", "expected_sources": [], "group": "no_answer"},
 ]
+
+
+def get_benchmark_groups() -> Dict[str, List[Dict[str, Any]]]:
+    """Group benchmark questions by the group field on each question."""
+    groups: Dict[str, List[Dict[str, Any]]] = {
+        "one_fact": [],
+        "two_documents": [],
+        "pay_figures": [],
+        "no_answer": [],
+    }
+    for question in BENCHMARK:
+        groups.setdefault(question["group"], []).append(question)
+    return groups
+
+
+def _source_matches(expected_source: str, retrieved_source: str) -> bool:
+    """Match a repo-relative source path against a retrieval source string."""
+    return Path(expected_source).name in retrieved_source
+
+
+def _retrieval_hit(expected_sources: List[str], retrieved_sources) -> bool:
+    """True only when every expected source was retrieved."""
+    if not expected_sources:
+        return False
+    return all(
+        any(_source_matches(expected, source) for source in retrieved_sources)
+        for expected in expected_sources
+    )
 
 
 # Finance-vertical proof (ROADMAP item 2): one clearly-labeled made-up company report
@@ -172,45 +244,51 @@ def run_finance_benchmark(retrieve) -> Dict[str, Any]:
 def run_benchmark(stack) -> Dict[str, Any]:
     """Run the benchmark against a built RagStack (e.g. api.main.personal)."""
     from config.settings import settings
-    # Imported here, not at module level: these pull in the embedding/vector stack,
-    # and the finance table benchmark above is deliberately runnable without it.
     from src.verification import assess_confidence, parse_conflicts, verify_citations
 
     results = []
-    for case in BENCHMARK:
-        start = time.monotonic()
-        retrieved = stack.retriever.retrieve_hybrid(case["query"])
-        reranked = stack.reranker.rerank(case["query"], retrieved, top_k=settings.rerank_top_k)
-        response = stack.generator.generate(case["query"], reranked)
-        citation_check = verify_citations(response["answer"], reranked)
-        conflicts = parse_conflicts(response["answer"])
-        confidence = assess_confidence(response["answer"], reranked, citation_check, conflicts)
-        elapsed = time.monotonic() - start
+    groups = get_benchmark_groups()
 
-        retrieved_sources = {doc.get("source", "") for doc in reranked}
-        hit = any(case["expected_source"] in source for source in retrieved_sources)
-        matching_chunks = sum(1 for doc in reranked if case["expected_source"] in doc.get("source", ""))
-        usage = response.get("usage", {})
+    for group, questions in groups.items():
+        for case in questions:
+            start = time.monotonic()
+            retrieved = stack.retriever.retrieve_hybrid(case["query"])
+            reranked = stack.reranker.rerank(case["query"], retrieved, top_k=settings.rerank_top_k)
+            response = stack.generator.generate(case["query"], reranked)
+            citation_check = verify_citations(response["answer"], reranked)
+            conflicts = parse_conflicts(response["answer"])
+            confidence = assess_confidence(response["answer"], reranked, citation_check, conflicts)
+            elapsed = time.monotonic() - start
 
-        results.append({
-            "query": case["query"],
-            "expected_source": case["expected_source"],
-            "retrieval_hit": hit,
-            # precision@k: of the chunks actually retrieved, how many were from the expected
-            # doc. Distinct from retrieval_hit (which only asks "was it found at all") -- a
-            # query that buries 1 relevant chunk among k-1 irrelevant ones still "hits" but
-            # scores low here.
-            "retrieval_precision": round(matching_chunks / len(reranked), 3) if reranked else 0.0,
-            "confidence": confidence,
-            "citations_checked": citation_check["checked"],
-            "citations_supported": citation_check["supported"],
-            "citations_flagged": len(citation_check["flagged"]),
-            "input_tokens": usage.get("input_tokens"),
-            "output_tokens": usage.get("output_tokens"),
-            "latency_seconds": round(elapsed, 2),
-        })
+            expected_sources = case["expected_sources"]
+            retrieved_sources = {doc.get("source", "") for doc in reranked}
+            hit = _retrieval_hit(expected_sources, retrieved_sources)
+            matching_chunks = sum(
+                1
+                for doc in reranked
+                if any(_source_matches(expected, doc.get("source", "")) for expected in expected_sources)
+            )
+            usage = response.get("usage", {})
+
+            results.append({
+                "query": case["query"],
+                "expected_sources": expected_sources,
+                "retrieval_hit": hit,
+                # precision@k: of the chunks actually retrieved, how many came from an expected document
+                "retrieval_precision": round(matching_chunks / len(reranked), 3) if reranked else 0.0,
+                "confidence": confidence,
+                "citations_checked": citation_check["checked"],
+                "citations_supported": citation_check["supported"],
+                "citations_flagged": len(citation_check["flagged"]),
+                "input_tokens": usage.get("input_tokens"),
+                "output_tokens": usage.get("output_tokens"),
+                "latency_seconds": round(elapsed, 2),
+                "group": group,
+            })
 
     total = len(results)
+    # questions with no answer in the files can not count as a missed file
+    answerable = sum(1 for r in results if r["expected_sources"])
     retrieval_hits = sum(1 for r in results if r["retrieval_hit"])
     total_citations = sum(r["citations_checked"] for r in results)
     supported_citations = sum(r["citations_supported"] for r in results)
@@ -220,8 +298,8 @@ def run_benchmark(stack) -> Dict[str, Any]:
 
     return {
         "total_queries": total,
-        "retrieval_hit_rate": round(retrieval_hits / total, 3) if total else 0.0,
-        "avg_retrieval_precision": round(sum(r["retrieval_precision"] for r in results) / total, 3) if total else 0.0,
+        "retrieval_hit_rate": round(retrieval_hits / answerable, 3) if answerable else 0.0,
+        "avg_retrieval_precision": round(sum(r["retrieval_precision"] for r in results) / answerable, 3) if answerable else 0.0,
         "citation_support_rate": round(supported_citations / total_citations, 3) if total_citations else None,
         # A flagged citation (cited but not semantically supported) is the closest cheap proxy
         # this benchmark has for hallucination, without a second LLM judge call.
@@ -243,20 +321,45 @@ def run_benchmark(stack) -> Dict[str, Any]:
     }
 
 
+def run_retrieval_only(stack) -> Dict[str, Any]:
+    """Does the search find the right files? No model call, so it is free and quick."""
+    from config.settings import settings
+
+    groups: Dict[str, Dict[str, Any]] = {}
+    for case in BENCHMARK:
+        if not case["expected_sources"]:
+            continue
+        found = stack.retriever.retrieve_hybrid(case["query"])
+        kept = stack.reranker.rerank(case["query"], found, top_k=settings.rerank_top_k)
+        hit = _retrieval_hit(case["expected_sources"], {doc.get("source", "") for doc in kept})
+        group = groups.setdefault(case["group"], {"asked": 0, "hits": 0, "missed": []})
+        group["asked"] += 1
+        group["hits"] += hit
+        if not hit:
+            group["missed"].append(case["query"])
+    asked = sum(g["asked"] for g in groups.values())
+    hits = sum(g["hits"] for g in groups.values())
+    return {"asked": asked, "hits": hits, "hit_rate": round(hits / asked, 3) if asked else None, "groups": groups}
+
+
 if __name__ == "__main__":
     import json
+    import sys
 
     from config.settings import settings
     from src.pipeline import bootstrap_corpus, build_rag_stack
 
+    # Both public folders: data/corpus and data/corpus-demo.
+    corpus = settings.corpus_path.parent
     stack = build_rag_stack(
-        corpus_path=settings.corpus_path,
+        corpus_path=corpus,
         top_k=settings.retrieval_top_k,
         rerank_top_k=settings.rerank_top_k,
         chunk_size=settings.chunk_max_tokens,
         chunk_overlap=settings.chunk_overlap,
-        collection_name="personal_corpus",
+        collection_name="benchmark_corpus",
         use_cohere=bool(settings.cohere_api_key),
     )
-    bootstrap_corpus(stack.loader, stack.chunker, stack.retriever, settings.corpus_path, stack.pipeline_state)
-    print(json.dumps(run_benchmark(stack), indent=2))
+    bootstrap_corpus(stack.loader, stack.chunker, stack.retriever, corpus, stack.pipeline_state)
+    run = run_retrieval_only if "--retrieval-only" in sys.argv else run_benchmark
+    print(json.dumps(run(stack), indent=2))
