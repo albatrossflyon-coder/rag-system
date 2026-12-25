@@ -32,10 +32,13 @@ def load_records(source: Path) -> list[dict]:
 
 def dedupe_latest(records: list[dict]) -> list[dict]:
     latest: dict[tuple[str, str], dict] = {}
-    for record in records:
+    for record in records or []:
+        if not isinstance(record, dict):
+            continue
         key = (record.get("company", ""), record.get("job_title", ""))
         existing = latest.get(key)
-        if existing is None or record.get("timestamp", "") > existing.get("timestamp", ""):
+        timestamp = record.get("timestamp") or ""
+        if existing is None or timestamp > (existing.get("timestamp") or ""):
             latest[key] = record
     return list(latest.values())
 
