@@ -254,7 +254,10 @@ def run_benchmark(stack) -> Dict[str, Any]:
             start = time.monotonic()
             retrieved = stack.retriever.retrieve_hybrid(case["query"])
             reranked = stack.reranker.rerank(case["query"], retrieved, top_k=settings.rerank_top_k)
-            response = stack.generator.generate(case["query"], reranked)
+            if not reranked:
+                response = {"answer": "", "usage": {}}
+            else:
+                response = stack.generator.generate(case["query"], reranked)
             citation_check = verify_citations(response["answer"], reranked)
             conflicts = parse_conflicts(response["answer"])
             confidence = assess_confidence(response["answer"], reranked, citation_check, conflicts)
@@ -268,7 +271,7 @@ def run_benchmark(stack) -> Dict[str, Any]:
                 for doc in reranked
                 if any(_source_matches(expected, doc.get("source", "")) for expected in expected_sources)
             )
-            usage = response.get("usage", {})
+            usage = response.get("usage") or {}
 
             results.append({
                 "query": case["query"],
