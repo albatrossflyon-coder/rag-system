@@ -132,6 +132,11 @@ class SemanticChunker:
             line_offsets.append(position)
             position += len(line)
 
+        header_text = "\n".join(header)
+        # Characters of a row that still fit under the repeated header. When
+        # the header alone leaves no room, the old row-by-row behaviour is kept.
+        row_space = self.chunk_size - len(header_text) - 1
+
         pieces: List[Tuple[str, int]] = []
         current = list(header)
         current_start = start
@@ -140,12 +145,36 @@ class SemanticChunker:
             candidate = "\n".join(current + [row])
             if len(current) > len(header) and len(candidate) > self.chunk_size:
                 pieces.append(("\n".join(current), current_start))
-                current = header + [row]
+                current = list(header)
                 current_start = line_offsets[row_index]
-            else:
-                current.append(row)
+
+            if (
+                len(current) == len(header)
+                and row_space > 0
+                and len(header_text) + 1 + len(row) > self.chunk_size
+            ):
+                # Header plus this single row is over the limit: cut the row
+                # into parts that fit, repeating the header on each piece.
+                offset = line_offsets[row_index]
+                remaining = row
+                while remaining:
+                    part = remaining[:row_space]
+                    remaining = remaining[len(part):]
+                    pieces.append((f"{header_text}\n{part}", offset))
+                    offset += len(part)
+                current = list(header)
+                row_index += 1
+                current_start = (
+                    line_offsets[row_index]
+                    if row_index < len(line_offsets)
+                    else offset
+                )
+                continue
+
+            current.append(row)
             row_index += 1
-        pieces.append(("\n".join(current), current_start))
+        if len(current) > len(header):
+            pieces.append(("\n".join(current), current_start))
         return pieces
 
     def _split_text(self, text: str) -> List[Tuple[str, int]]:
