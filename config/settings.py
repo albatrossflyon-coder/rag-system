@@ -52,6 +52,7 @@ if BaseSettings is not None:
 
         # Router Config: off by default, old behavior is every question runs every search step
         rag_router_enabled: bool = False
+        log_question_text: bool = False  # the ask log keeps no question words unless this is on
 
         model_config = SettingsConfigDict(env_file=BASE_DIR / ".env", case_sensitive=False)
 else:
@@ -109,6 +110,7 @@ else:
             self.chunk_overlap: int = get_value("CHUNK_OVERLAP", 100, int)
 
             self.rag_router_enabled: bool = get_value("RAG_ROUTER_ENABLED", False, lambda v: v.lower() == "true")
+            self.log_question_text: bool = get_value("LOG_QUESTION_TEXT", False, lambda v: v.lower() == "true")
 
 
 settings = Settings()

@@ -10,6 +10,7 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from src.pipeline import build_rag_stack, bootstrap_corpus as bootstrap_local_corpus
+from src.ask_log import logged
 from src.router import route_query
 from src.verification import verify_citations, assess_confidence, parse_conflicts, decide_action, build_clarifying_question
 from config.settings import settings
@@ -129,6 +130,11 @@ def _generate_and_check(stack, query: str, reranked: list):
 
 
 def _ask(stack, query: str, top_k: Optional[int]) -> QueryResponse:
+    return logged("demo" if stack is demo else "personal", query, lambda: _answer(stack, query, top_k),
+                  keep_words=settings.log_question_text)
+
+
+def _answer(stack, query: str, top_k: Optional[int]) -> QueryResponse:
     if not stack.pipeline_state["ready"]:
         raise HTTPException(status_code=503, detail="Corpus not yet indexed.")
 
