@@ -170,10 +170,15 @@ class HybridRetriever:
 
     def _dedup(self, ranked_indices: List[int]) -> List[int]:
         """Drop near-duplicate chunks (kept in descending score order), keeping the first (highest-scored) copy."""
+        if not ranked_indices:
+            return []
         kept: List[int] = []
         kept_embeddings: List[List[float]] = []
         for index in ranked_indices:
-            embedding = self.vector_store.get_embedding(index)
+            try:
+                embedding = self.vector_store.get_embedding(index)
+            except IndexError:
+                continue
             if any(cosine_similarity(embedding, other) >= DEDUP_SIMILARITY_THRESHOLD for other in kept_embeddings):
                 continue
             kept.append(index)
