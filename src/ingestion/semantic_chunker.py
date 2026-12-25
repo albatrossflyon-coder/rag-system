@@ -241,14 +241,43 @@ class SemanticChunker:
             current_has_table = False
 
             while len(current) > self.chunk_size:
-                chunks.append((current[: self.chunk_size], current_start))
-                overlap_text = current[self.chunk_size - self.overlap : self.chunk_size] if self.overlap else ""
+                # Find the best position to cut: sentence end > last space > raw count
+                limit = min(self.chunk_size, len(current) - 1)  # leave at least 1 char
+                window = current[:limit]
+                cut_pos = None
+
+                # 1. Last sentence end (. ! ?) inside the limit, followed by a
+                #    space or sitting at the end of the window.
+                for index in range(len(window) - 1, -1, -1):
+                    if window[index] in ".!?" and (
+                        index + 1 == len(window) or window[index + 1].isspace()
+                    ):
+                        cut_pos = index + 1
+                        break
+
+                if cut_pos is None:
+                    # 2. Last space inside the limit.
+                    last_space = window.rfind(" ")
+                    if last_space >= 0:
+                        cut_pos = last_space + 1
+                    else:
+                        # 3. Raw character count.
+                        cut_pos = self.chunk_size
+
+                # The loop must always move forward.
+                if cut_pos <= 0:
+                    cut_pos = 1
+                if cut_pos > len(current):
+                    cut_pos = len(current)
+
+                chunks.append((current[:cut_pos], current_start))
+                overlap_text = current[cut_pos - self.overlap : cut_pos] if self.overlap and cut_pos > self.overlap else ""
                 if overlap_text:
-                    current = f"{overlap_text}{current[self.chunk_size:]}"
-                    current_start = current_start + self.chunk_size - len(overlap_text)
+                    current = f"{overlap_text}{current[cut_pos:]}"
+                    current_start = current_start + cut_pos - len(overlap_text)
                 else:
-                    current = current[self.chunk_size:]
-                    current_start = current_start + self.chunk_size
+                    current = current[cut_pos:]
+                    current_start = current_start + cut_pos
 
         if current:
             chunks.append((current, current_start))
