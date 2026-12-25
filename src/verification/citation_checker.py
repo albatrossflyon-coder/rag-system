@@ -55,25 +55,39 @@ def _split_claims(answer: str) -> List[tuple]:
     return claims
 
 
+def _provenance(document: Optional[Dict[str, Any]], key: str) -> Any:
+    """Read optional provenance from a chunk, supporting old nested metadata."""
+    if not document:
+        return None
+    value = document.get(key)
+    if value is not None:
+        return value
+    metadata = document.get("metadata")
+    if isinstance(metadata, dict):
+        return metadata.get(key)
+    return None
+
+
 def verify_citations(answer: str, context: List[Dict[str, Any]]) -> Dict[str, Any]:
     """Check every citation in `answer` against the actual retrieved `context`.
 
     Returns {checked, supported, flagged, citations} -- citations is the full
     per-claim breakdown, flagged is just the ones that failed either check.
+    Each citation also carries optional heading and page_number provenance from
+    the chunk that best supports its claim; legacy chunks without those fields
+    load with None values.
     """
     claims = _split_claims(answer)
     if not claims:
         return {"checked": 0, "supported": 0, "flagged": [], "citations": []}
 
-    chunks_by_source: Dict[str, List[str]] = {}
+    chunks_by_source: Dict[str, List[Dict[str, Any]]] = {}
     embeddings_by_source: Dict[str, List[List[float]]] = {}
     modified_at_by_source: Dict[str, Optional[float]] = {}
     for document in context:
         source = document.get("source", "unknown")
-        chunks_by_source.setdefault(source, []).append(document["content"])
-        if "embedding" in document:
-            embeddings_by_source.setdefault(source, []).append(document["embedding"])
-        modified_at = document.get("metadata", {}).get("modified_at")
+        chunks_by_source.setdefault(source, []).append(document)
+        modified_at = (document.get("metadata") or {}).get("modified_at")
         if modified_at:
             modified_at_by_source[source] = max(modified_at, modified_at_by_source.get(source, 0.0))
 
@@ -81,23 +95,29 @@ def verify_citations(answer: str, context: List[Dict[str, Any]]) -> Dict[str, An
     claim_texts = [claim for claim, _ in claims if claim]
     claim_embeddings = iter(embed_texts(model, claim_texts)) if claim_texts else iter([])
 
-    # Retrieval/reranking already embedded these chunks -- only embed a source's chunks here
-    # if they arrived without vectors (e.g. hand-built context in tests), and only once per
-    # source total, not once per claim that cites it.
-    for source, chunks in chunks_by_source.items():
-        if source not in embeddings_by_source:
-            embeddings_by_source[source] = embed_texts(model, chunks)
+    # Retrieval/reranking already embedded these chunks. Embed a source's chunks
+    # only when at least one arrived without a vector (e.g. hand-built context in
+    # tests), and do it once per source, keeping chunk and vector order aligned.
+    for source, documents in chunks_by_source.items():
+        if all("embedding" in document for document in documents):
+            embeddings_by_source[source] = [document["embedding"] for document in documents]
+        else:
+            embeddings_by_source[source] = embed_texts(model, [document["content"] for document in documents])
 
     citations: List[Dict[str, Any]] = []
     flagged: List[Dict[str, Any]] = []
 
     for claim, source in claims:
         exists = source in chunks_by_source
+        source_chunks = chunks_by_source.get(source, [])
+        matching_chunk = source_chunks[0] if source_chunks else None
         result: Dict[str, Any] = {
             "claim": claim,
             "source": source,
             "exists": exists,
             "stale": _is_stale(modified_at_by_source.get(source)) if exists else False,
+            "heading": _provenance(matching_chunk, "heading"),
+            "page_number": _provenance(matching_chunk, "page_number"),
         }
 
         if not exists:
@@ -110,9 +130,15 @@ def verify_citations(answer: str, context: List[Dict[str, Any]]) -> Dict[str, An
         else:
             claim_embedding = next(claim_embeddings)
             chunk_embeddings = embeddings_by_source[source]
-            similarity = max(cosine_similarity(claim_embedding, chunk) for chunk in chunk_embeddings)
+            scored_chunks = [
+                (cosine_similarity(claim_embedding, chunk_embedding), document)
+                for document, chunk_embedding in zip(source_chunks, chunk_embeddings)
+            ]
+            similarity, matching_chunk = max(scored_chunks, key=lambda item: item[0])
             result["similarity"] = round(similarity, 3)
             result["supported"] = similarity >= SUPPORT_THRESHOLD
+            result["heading"] = _provenance(matching_chunk, "heading")
+            result["page_number"] = _provenance(matching_chunk, "page_number")
 
         citations.append(result)
         if not result["supported"]:

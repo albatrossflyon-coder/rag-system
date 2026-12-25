@@ -103,7 +103,15 @@ class HybridRetriever:
             for term, freq in doc_freqs.items()
         }
 
-        self.vector_store.index([doc["content"] for doc in self.documents])
+        # The keyword index is self.documents itself; the vector index gets the
+        # same per-chunk provenance as metadata so both retrieval paths retain it.
+        vector_metadatas = []
+        for document in self.documents:
+            metadata = dict(document.get("metadata") or {})
+            metadata["heading"] = document.get("heading")
+            metadata["page_number"] = document.get("page_number")
+            vector_metadatas.append(metadata)
+        self.vector_store.index([doc["content"] for doc in self.documents], metadatas=vector_metadatas)
         self.knowledge_graph.index(self.documents)
 
     def _bm25_score(self, query_terms: List[str], doc_index: int) -> float:

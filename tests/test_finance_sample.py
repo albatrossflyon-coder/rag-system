@@ -56,7 +56,7 @@ class _FakeVectorStore:
         self._model = _FixedVocabEmbedding()
         self._embeddings = []
 
-    def index(self, texts):
+    def index(self, texts, metadatas=None):
         self._embeddings = self._model.embed(texts)
 
     @staticmethod

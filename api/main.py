@@ -83,6 +83,8 @@ class CitationRecord(BaseModel):
     supported: bool
     similarity: Optional[float] = None
     stale: bool = False
+    heading: Optional[str] = None
+    page_number: Optional[int] = None
 
 class CitationCheck(BaseModel):
     checked: int

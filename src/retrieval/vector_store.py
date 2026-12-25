@@ -9,7 +9,7 @@ corpus doesn't have to re-embed everything from scratch.
 import hashlib
 import math
 from pathlib import Path
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 import chromadb
 from fastembed import TextEmbedding
@@ -65,8 +65,25 @@ class VectorStore:
     def _content_hash(texts: List[str]) -> str:
         return hashlib.sha256("\n\x00\n".join(texts).encode("utf-8")).hexdigest()
 
-    def index(self, texts: List[str]) -> None:
-        """Embed and index documents. Positional index is used as the id.
+    @staticmethod
+    def _stored_metadata(corpus_hash: str, metadata: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+        """Keep Chroma metadata scalar and omit unknown/None provenance values."""
+        stored: Dict[str, Any] = {"corpus_hash": corpus_hash}
+        for key, value in (metadata or {}).items():
+            if value is None:
+                continue
+            if isinstance(value, (str, int, float, bool)):
+                stored[key] = value
+        return stored
+
+    def index(self, texts: List[str], metadatas: Optional[List[Dict[str, Any]]] = None) -> None:
+        """Embed and index documents, optionally carrying per-document metadata.
+
+        Positional index is used as the id. Metadata is stored alongside the
+        content hash so provenance such as heading and page_number survives the
+        vector-index boundary. A cached collection is reused by content hash,
+        and its metadata is upgraded in place when new provenance is supplied;
+        old records with only corpus_hash still load unchanged.
 
         Skips re-embedding when the corpus content is unchanged from the last
         persisted run (same document count + same content hash) -- a process
@@ -76,6 +93,8 @@ class VectorStore:
         which is fine at this corpus size but would need real incremental
         indexing before this scales to a much larger one.
         """
+        if metadatas is not None and len(metadatas) != len(texts):
+            raise ValueError("metadatas must have the same length as texts")
         if not texts:
             self._embeddings = []
             return
@@ -87,6 +106,11 @@ class VectorStore:
         if cached_hash == content_hash and self._collection.count() == len(texts):
             cached = self._collection.get(include=["embeddings"], ids=[str(i) for i in range(len(texts))])
             self._embeddings = [list(vector) for vector in cached["embeddings"]]
+            if metadatas is not None:
+                self._collection.update(
+                    ids=[str(i) for i in range(len(texts))],
+                    metadatas=[self._stored_metadata(content_hash, metadata) for metadata in metadatas],
+                )
             return
 
         if self._collection.count() > 0:
@@ -97,7 +121,10 @@ class VectorStore:
             ids=[str(i) for i in range(len(texts))],
             embeddings=self._embeddings,
             documents=texts,
-            metadatas=[{"corpus_hash": content_hash} for _ in texts],
+            metadatas=[
+                self._stored_metadata(content_hash, metadatas[i] if metadatas is not None else None)
+                for i in range(len(texts))
+            ],
         )
 
     def rank_all(self, query: str) -> List[int]:
