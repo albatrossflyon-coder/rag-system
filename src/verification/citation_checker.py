@@ -92,7 +92,7 @@ def verify_citations(answer: str, context: List[Dict[str, Any]]) -> Dict[str, An
             modified_at_by_source[source] = max(modified_at, modified_at_by_source.get(source, 0.0))
 
     model = get_shared_embedding_model()
-    claim_texts = [claim for claim, _ in claims if claim]
+    claim_texts = [claim for claim, source in claims if claim and source in chunks_by_source]
     claim_embeddings = iter(embed_texts(model, claim_texts)) if claim_texts else iter([])
 
     # Retrieval/reranking already embedded these chunks. Embed a source's chunks

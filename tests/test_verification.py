@@ -2,6 +2,7 @@ import sys
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -61,6 +62,26 @@ class CitationCheckerTests(unittest.TestCase):
         context = [{"source": "mcp-protocol.md", "content": "The Model Context Protocol (MCP) lets AI models call external tools and data sources."}]
         result = verify_citations(answer, context)
         self.assertFalse(result["citations"][0]["stale"])
+
+    def test_missing_source_does_not_shift_later_claim_embeddings(self):
+        answer = "Cats meow. [Source: fake.md] Python is dynamically typed. [Source: python.md]"
+        context = [{
+            "source": "python.md",
+            "content": "Python is dynamically typed.",
+            "embedding": [0.0, 1.0],
+        }]
+        vectors = {
+            "Cats meow.": [1.0, 0.0],
+            "Python is dynamically typed.": [0.0, 1.0],
+        }
+        with patch("src.verification.citation_checker.get_shared_embedding_model", return_value=object()), \
+                patch("src.verification.citation_checker.embed_texts",
+                      side_effect=lambda model, texts: [vectors[text] for text in texts]):
+            result = verify_citations(answer, context)
+
+        self.assertFalse(result["citations"][0]["exists"])
+        self.assertEqual(result["citations"][1]["similarity"], 1.0)
+        self.assertTrue(result["citations"][1]["supported"])
 
 
 class ConflictDetectionTests(unittest.TestCase):

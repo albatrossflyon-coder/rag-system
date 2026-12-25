@@ -13,6 +13,15 @@ class SemanticChunker:
     """Split documents semantically (respects sentence/section boundaries)."""
 
     def __init__(self, chunk_size: int = 1024, overlap: int = 100):
+        if chunk_size <= 0:
+            raise ValueError(f"chunk_size must be positive, got {chunk_size}")
+        # overlap >= chunk_size would make the splitting loop in _split_text
+        # keep the same length for ever, so it is refused here instead.
+        if not 0 <= overlap < chunk_size:
+            raise ValueError(
+                f"overlap must satisfy 0 <= overlap < chunk_size, "
+                f"got overlap={overlap} and chunk_size={chunk_size}"
+            )
         self.chunk_size = chunk_size
         self.overlap = overlap
 
