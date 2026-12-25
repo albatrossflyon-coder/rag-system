@@ -122,7 +122,7 @@ def _fallback_generate(system_prompt, user_message, max_tokens, last_error=None)
     provider error, or last_error, if every configured provider fails or none is set."""
     last: Exception = last_error or RuntimeError(
         "No LLM provider configured -- set ANTHROPIC_API_KEY or one of "
-        "OPENROUTER_API_KEY / GEMINI_API_KEY / MISTRAL_API_KEY."
+        "OPENROUTER_API_KEY / GEMINI_API_KEY / MISTRAL_API_KEY / AGNES_API_KEY."
     )
     for provider in FALLBACK_PROVIDERS:
         fallback_key = os.getenv(provider["api_key_env"])
