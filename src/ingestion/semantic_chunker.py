@@ -103,6 +103,8 @@ class SemanticChunker:
 
     def _blocks(self, text: str) -> List[Tuple[str, int, bool]]:
         """Split text into paragraphs while keeping each markdown table whole."""
+        if text is None:
+            return []
         blocks: List[Tuple[str, int, bool]] = []
         cursor = 0
         for start, end in self._table_spans(text):
