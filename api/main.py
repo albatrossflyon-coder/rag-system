@@ -336,7 +336,8 @@ async def eval_run():
     """Run the deterministic benchmark against the personal corpus and return real, measured metrics."""
     if settings.public_deployment:
         raise HTTPException(status_code=404, detail="Not found")
-    if not personal.pipeline_state["ready"]:
+    pipeline_state = getattr(personal, "pipeline_state", None) or {}
+    if not pipeline_state.get("ready"):
         raise HTTPException(status_code=503, detail="Corpus not yet indexed.")
     from eval_benchmark import run_benchmark
     return run_benchmark(personal)
