@@ -107,7 +107,7 @@ pip install -r requirements.txt
 cp .env.example .env           # Add ANTHROPIC_API_KEY at minimum
 ```
 
-Drop markdown/JSON documents into `data/corpus/`, then:
+Drop markdown/JSON documents into `data/corpus/` (git ignores them, so your own notes stay on your machine), then:
 
 ```bash
 # Start the API server (also powers the MCP server + Next.js frontend)

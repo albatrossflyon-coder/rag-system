@@ -29,7 +29,7 @@ class BootstrapTests(unittest.TestCase):
         self.assertGreater(pipeline_state["documents"], 0)
         self.assertGreater(pipeline_state["chunks"], pipeline_state["documents"])
         self.assertIn("mcp-protocol.md", pipeline_state["sources"])
-        self.assertIn("employment-strategy-and-targets.md", pipeline_state["sources"])
+        self.assertIn("superintendent-mcp.md", pipeline_state["sources"])
 
 
 if __name__ == "__main__":

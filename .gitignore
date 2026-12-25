@@ -13,7 +13,10 @@ venv/
 data/vectors/
 data/.chroma_cache/
 data/.retrieval_feedback.json
-data/corpus/*.pdf
+# Your own files stay on your machine. Only the two general notes are shared.
+data/corpus/*
+!data/corpus/mcp-protocol.md
+!data/corpus/superintendent-mcp.md
 notebooks/.ipynb_checkpoints/
 .pytest_cache/
 .coverage
