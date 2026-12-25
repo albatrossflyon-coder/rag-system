@@ -34,7 +34,7 @@ class SemanticChunker:
         headings = []
         # Match ATX headings. The space after the hashes is optional so
         # '#Heading' is captured, and trailing closing hashes are stripped.
-        for match in re.finditer(r'^(#{1,3})(?!#)\s*(.+?)\s*$', text, re.MULTILINE):
+        for match in re.finditer(r'^(#{1,3})(?!#)[ \t]*(.+?)[ \t]*$', text, re.MULTILINE):
             hashes = match.group(1)
             heading_text = match.group(2).strip()
             heading_text = re.sub(r'\s*#+\s*$', '', heading_text).strip()
