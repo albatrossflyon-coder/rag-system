@@ -27,10 +27,22 @@ def assess_confidence(
     if citation_check["flagged"]:
         return "medium_confidence"
 
-    top_score = max((doc.get("rerank_score", 0.0) for doc in reranked_context), default=0.0)
     distinct_sources = len({doc.get("source") for doc in reranked_context})
 
-    if top_score >= MIN_HIGH_CONFIDENCE_RERANK_SCORE and distinct_sources >= MIN_HIGH_CONFIDENCE_SOURCES:
+    if any("rerank_score" in doc for doc in reranked_context):
+        # Reranking really ran: the cross-encoder score is the strongest signal we have.
+        top_score = max((doc.get("rerank_score", 0.0) for doc in reranked_context), default=0.0)
+        if top_score >= MIN_HIGH_CONFIDENCE_RERANK_SCORE and distinct_sources >= MIN_HIGH_CONFIDENCE_SOURCES:
+            return "high_confidence"
+        return "medium_confidence"
+
+    # Reranking was skipped (the router chose the short route), so no chunk can carry a
+    # rerank score. Falling back to 0.0 would cap every such answer at medium forever,
+    # even when the citation check verified real support from independent sources. Judge
+    # the evidence we do have instead -- but never call an unsupported answer sure.
+    # A marker with no claim in front of it is "supported" by default and proves nothing.
+    proven = any(citation.get("supported") and citation.get("claim") for citation in citations)
+    if proven and distinct_sources >= MIN_HIGH_CONFIDENCE_SOURCES:
         return "high_confidence"
 
     return "medium_confidence"
