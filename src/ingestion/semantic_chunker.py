@@ -300,11 +300,15 @@ class SemanticChunker:
         nearest = None
         nearest_pos = -1
 
-        for heading in all_headings:
-            if heading['position'] <= chunk_start_pos:
-                if heading['position'] > nearest_pos:
-                    nearest = heading['text']
-                    nearest_pos = heading['position']
+        for heading in all_headings or []:
+            pos = heading.get('position')
+            text = heading.get('text')
+            if pos is None or text is None:
+                continue
+            if pos <= chunk_start_pos:
+                if pos > nearest_pos:
+                    nearest = text
+                    nearest_pos = pos
 
         return nearest
 
