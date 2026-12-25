@@ -200,6 +200,8 @@ def best_table_row(query: str, texts: List[str]) -> str:
     query_terms = set(_QUERY_TERM_RE.findall(query_lower)) - _QUERY_STOPWORDS
     labels = set()
     for text in texts:
+        if not isinstance(text, str):
+            continue
         _, rows = parse_markdown_table(text)
         labels.update(rows)
     if not labels:
