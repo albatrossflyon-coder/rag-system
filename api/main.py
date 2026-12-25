@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from src.pipeline import build_rag_stack, bootstrap_corpus as bootstrap_local_corpus
 from src.ask_log import logged
+from src.answer_cache import ANSWER_CACHE, as_cached, cached_call, is_unknown_reply
 from src.router import route_query
 from src.verification import verify_citations, assess_confidence, parse_conflicts, decide_action, build_clarifying_question
 from config.settings import settings
@@ -104,6 +105,8 @@ class QueryResponse(BaseModel):
     # Router details: the question kind and which search steps actually ran.
     question_kind: str = "general"
     steps_run: List[str] = []
+    # True when this answer was served from the in-memory answer cache.
+    cached: bool = False
 
 class ChatResponse(BaseModel):
     answer: str
@@ -157,58 +160,73 @@ def _answer(stack, query: str, top_k: Optional[int]) -> QueryResponse:
             steps_run=[],
         )
 
-    results = stack.retriever.retrieve_hybrid(query)
-    steps_run = ["retrieve"]
-    if "rerank" in steps_to_run:
-        reranked = stack.reranker.rerank(query, results, top_k=effective_top_k)
-        steps_run.append("rerank")
-    else:
-        reranked = results[:effective_top_k]
+    def produce() -> QueryResponse:
+        results = stack.retriever.retrieve_hybrid(query)
+        steps_run = ["retrieve"]
+        if "rerank" in steps_to_run:
+            reranked = stack.reranker.rerank(query, results, top_k=effective_top_k)
+            steps_run.append("rerank")
+        else:
+            reranked = results[:effective_top_k]
 
-    response, citation_check, confidence, conflicts = _generate_and_check(stack, query, reranked)
-    steps_run.append("generate")
+        response, citation_check, confidence, conflicts = _generate_and_check(stack, query, reranked)
+        steps_run.append("generate")
 
-    # Sufficiency retry: the first pass found the evidence lacking, so widen the
-    # retrieval window once (not a query rewrite -- no second LLM call needed for
-    # this) and try again. `retried` reports whether a retry was ATTEMPTED, not
-    # whether it succeeded -- the final `confidence` field already tells the
-    # caller that. A silently-attempted-but-failed retry would be exactly the
-    # kind of hidden behavior this whole project is trying not to have.
-    retried = False
-    context_used = reranked
-    if confidence == "insufficient_evidence":
-        retried = True
-        wider_results = stack.retriever.retrieve_hybrid(query, top_k=stack.retriever.top_k * 3)
-        wider_reranked = stack.reranker.rerank(query, wider_results, top_k=effective_top_k * 2)
-        wider_response, wider_citation_check, wider_confidence, wider_conflicts = _generate_and_check(stack, query, wider_reranked)
-        context_used = wider_reranked  # the more complete search attempt either way
-        if wider_confidence != "insufficient_evidence":
-            response, citation_check, confidence, conflicts = wider_response, wider_citation_check, wider_confidence, wider_conflicts
-            # Learning from failed searches: the first pass genuinely missed, the wider one
-            # found it -- remember which source(s) actually answered so a similar future
-            # query can be boosted toward them directly instead of needing its own retry.
-            if stack.retriever.feedback_store:
-                stack.retriever.feedback_store.record_resolution(query, wider_response["sources"])
+        # Sufficiency retry: the first pass found the evidence lacking, so widen the
+        # retrieval window once (not a query rewrite -- no second LLM call needed for
+        # this) and try again. `retried` reports whether a retry was ATTEMPTED, not
+        # whether it succeeded -- the final `confidence` field already tells the
+        # caller that. A silently-attempted-but-failed retry would be exactly the
+        # kind of hidden behavior this whole project is trying not to have.
+        retried = False
+        context_used = reranked
+        if confidence == "insufficient_evidence":
+            retried = True
+            wider_results = stack.retriever.retrieve_hybrid(query, top_k=stack.retriever.top_k * 3)
+            wider_reranked = stack.reranker.rerank(query, wider_results, top_k=effective_top_k * 2)
+            wider_response, wider_citation_check, wider_confidence, wider_conflicts = _generate_and_check(stack, query, wider_reranked)
+            context_used = wider_reranked  # the more complete search attempt either way
+            if wider_confidence != "insufficient_evidence":
+                response, citation_check, confidence, conflicts = wider_response, wider_citation_check, wider_confidence, wider_conflicts
+                # Learning from failed searches: the first pass genuinely missed, the wider one
+                # found it -- remember which source(s) actually answered so a similar future
+                # query can be boosted toward them directly instead of needing its own retry.
+                if stack.retriever.feedback_store:
+                    stack.retriever.feedback_store.record_resolution(query, wider_response["sources"])
 
-    # The knowledge-state agent's decision: act on the confidence state instead of just
-    # reporting it. Only "still insufficient after a genuine widened retry" changes behavior --
-    # everything else answers as before, just with an explicit action label.
-    action = decide_action(confidence, retried)
-    clarifying_question = build_clarifying_question(context_used) if action == "clarify" else None
+        # The knowledge-state agent's decision: act on the confidence state instead of just
+        # reporting it. Only "still insufficient after a genuine widened retry" changes behavior --
+        # everything else answers as before, just with an explicit action label.
+        action = decide_action(confidence, retried)
+        clarifying_question = build_clarifying_question(context_used) if action == "clarify" else None
 
-    return QueryResponse(
-        answer=response["answer"],
-        sources=response["sources"],
-        confidence=confidence,
-        citation_check=citation_check,
-        conflicts=conflicts,
-        action=action,
-        clarifying_question=clarifying_question,
-        retrieval_retried=retried,
-        question_kind=question_kind,
-        steps_run=steps_run,
+        return QueryResponse(
+            answer=response["answer"],
+            sources=response["sources"],
+            confidence=confidence,
+            citation_check=citation_check,
+            conflicts=conflicts,
+            action=action,
+            clarifying_question=clarifying_question,
+            retrieval_retried=retried,
+            question_kind=question_kind,
+            steps_run=steps_run,
+        )
+
+    # The key is the corpus, the evened-out question and the ingest mark. The mark
+    # changes when that corpus is ingested again, so a pre-ingest answer is never
+    # served after new documents arrive. Private and public corpora have different
+    # names, so they never share an entry. A producer that raises stores nothing,
+    # and an honest "I do not know" answer is not kept either.
+    result, cached = cached_call(
+        ANSWER_CACHE,
+        stack.pipeline_state.get("corpus", "unknown"),
+        query,
+        (stack.pipeline_state.get("corpus_mark", 0), effective_top_k),  # another top_k is another search
+        produce,
+        keep=lambda answer: answer.confidence != "insufficient_evidence" and not is_unknown_reply(answer.answer),
     )
-
+    return as_cached(result) if cached else result
 
 @app.post("/ask", response_model=QueryResponse)
 async def ask(request: QueryRequest):

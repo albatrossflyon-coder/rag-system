@@ -52,6 +52,7 @@ def build_rag_stack(corpus_path: Path, top_k: int, rerank_top_k: int, chunk_size
     reranker = CrossEncoderReranker(use_cohere=use_cohere)
     generator = ClaudeGenerator()
     state = new_pipeline_state()
+    state["corpus"] = collection_name
     state["rag_router_enabled"] = rag_router_enabled
     return RagStack(loader, chunker, retriever, reranker, generator, state)
 
@@ -62,6 +63,9 @@ def new_pipeline_state() -> Dict[str, Any]:
         "documents": 0,
         "chunks": 0,
         "sources": [],
+        # Bumped by bootstrap_corpus: an answer cache keyed on it can never
+        # serve an answer from before the corpus was ingested again.
+        "corpus_mark": 0,
         "rag_router_enabled": False,
     }
 
@@ -80,6 +84,7 @@ def bootstrap_corpus(loader, chunker, retriever, corpus_path: Path, state: Dict[
     if state is None:
         state = new_pipeline_state()
 
+    state["corpus_mark"] = state.get("corpus_mark", 0) + 1
     state["ready"] = True
     state["documents"] = len(docs)
     state["chunks"] = len(chunks)
