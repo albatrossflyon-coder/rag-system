@@ -57,7 +57,7 @@ def _split_claims(answer: str) -> List[tuple]:
 
 def _provenance(document: Optional[Dict[str, Any]], key: str) -> Any:
     """Read optional provenance from a chunk, supporting old nested metadata."""
-    if not document:
+    if not isinstance(document, dict):
         return None
     value = document.get(key)
     if value is not None:
