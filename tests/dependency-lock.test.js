@@ -22,7 +22,11 @@ const floors = {
   nanoid: '3.3.20',
   postcss: '8.5.35',
   sharp: '0.35.6',
-  'source-map-js': '1.3.0'
+  'source-map-js': '1.3.0',
+  // Security floors named in card 1601
+  'postcss-selector-parser': '6.1.6',
+  semver: '7.8.6',
+  minimatch: '11.0.8'
 };
 
 // Read package-lock.json from frontend
