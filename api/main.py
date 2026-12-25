@@ -280,18 +280,33 @@ async def chat(request: QueryRequest):
 @app.get("/health")
 async def health():
     """Health check."""
-    personal_ready = settings.public_deployment or personal.pipeline_state["ready"]
+    def state_of(stack):
+        state = getattr(stack, "pipeline_state", None)
+        return state if isinstance(state, dict) else {}
+
+    def count(state, key):
+        value = state.get(key, 0)
+        return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else 0
+
+    demo_state = state_of(demo)
+    demo_ready = demo_state.get("ready") is True
+    if settings.public_deployment:
+        personal_ready = True
+    else:
+        personal_state = state_of(personal)
+        personal_ready = personal_state.get("ready") is True
+
     response = {
-        "status": "ok" if personal_ready and demo.pipeline_state["ready"] else "initializing",
+        "status": "ok" if personal_ready and demo_ready else "initializing",
         "demo": {
-            "documents": demo.pipeline_state["documents"],
-            "chunks": demo.pipeline_state["chunks"],
+            "documents": count(demo_state, "documents"),
+            "chunks": count(demo_state, "chunks"),
         },
     }
     if not settings.public_deployment:
         response["personal"] = {
-            "documents": personal.pipeline_state["documents"],
-            "chunks": personal.pipeline_state["chunks"],
+            "documents": count(personal_state, "documents"),
+            "chunks": count(personal_state, "chunks"),
         }
     return response
 
