@@ -24,7 +24,9 @@ def load_records(source: Path) -> list[dict]:
             if not line:
                 continue
             try:
-                records.append(json.loads(line))
+                parsed = json.loads(line)
+                if isinstance(parsed, dict):
+                    records.append(parsed)
             except json.JSONDecodeError:
                 continue
     return records
