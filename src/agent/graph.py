@@ -64,8 +64,16 @@ def build_agent(retriever, reranker, rerank_top_k: int = 5, leads_path: Path | N
     def load_leads(state: AgentState) -> AgentState:
         items: List[Dict[str, Any]] = []
         if leads_path and leads_path.exists():
-            raw = json.loads(leads_path.read_text(encoding="utf-8"))
-            items = [{"content": item["text"], "source": leads_path.name} for item in raw]
+            try:
+                raw = json.loads(leads_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                raw = []
+            if isinstance(raw, list):
+                items = [
+                    {"content": item["text"], "source": leads_path.name}
+                    for item in raw
+                    if isinstance(item, dict) and isinstance(item.get("text"), str)
+                ]
         return {**state, "retrieved": items}
 
     def retrieve(state: AgentState) -> AgentState:
