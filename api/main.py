@@ -160,31 +160,31 @@ def _ask(stack, query: str, top_k: Optional[int]) -> QueryResponse:
     response, citation_check, confidence, conflicts = _generate_and_check(stack, query, reranked)
     steps_run.append("generate")
 
+    # Sufficiency retry: the first pass found the evidence lacking, so widen the
+    # retrieval window once (not a query rewrite -- no second LLM call needed for
+    # this) and try again. `retried` reports whether a retry was ATTEMPTED, not
+    # whether it succeeded -- the final `confidence` field already tells the
+    # caller that. A silently-attempted-but-failed retry would be exactly the
+    # kind of hidden behavior this whole project is trying not to have.
     retried = False
     context_used = reranked
     if confidence == "insufficient_evidence":
-        # One wider retry before giving up: triple the retriever's own candidate
-        # pool, rerank it with the reranker's default cap, and generate once more.
-        wider_results = stack.retriever.retrieve_hybrid(
-            query,
-            top_k=stack.retriever.top_k * 3,
-        )
-        wider_reranked = stack.reranker.rerank(query, wider_results)
         retried = True
-        context_used = wider_reranked
-        wider_response, wider_citation_check, wider_confidence, wider_conflicts = _generate_and_check(
-            stack, query, wider_reranked
-        )
+        wider_results = stack.retriever.retrieve_hybrid(query, top_k=stack.retriever.top_k * 3)
+        wider_reranked = stack.reranker.rerank(query, wider_results, top_k=effective_top_k * 2)
+        wider_response, wider_citation_check, wider_confidence, wider_conflicts = _generate_and_check(stack, query, wider_reranked)
+        context_used = wider_reranked  # the more complete search attempt either way
         if wider_confidence != "insufficient_evidence":
-            response, citation_check, confidence, conflicts = (
-                wider_response,
-                wider_citation_check,
-                wider_confidence,
-                wider_conflicts,
-            )
+            response, citation_check, confidence, conflicts = wider_response, wider_citation_check, wider_confidence, wider_conflicts
+            # Learning from failed searches: the first pass genuinely missed, the wider one
+            # found it -- remember which source(s) actually answered so a similar future
+            # query can be boosted toward them directly instead of needing its own retry.
             if stack.retriever.feedback_store:
                 stack.retriever.feedback_store.record_resolution(query, wider_response["sources"])
 
+    # The knowledge-state agent's decision: act on the confidence state instead of just
+    # reporting it. Only "still insufficient after a genuine widened retry" changes behavior --
+    # everything else answers as before, just with an explicit action label.
     action = decide_action(confidence, retried)
     clarifying_question = build_clarifying_question(context_used) if action == "clarify" else None
 
