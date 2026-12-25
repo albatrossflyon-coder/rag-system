@@ -93,7 +93,7 @@ def cmd_ingest(args) -> int:
         cmd = [sys.executable, str(HERE / "ingest_job_hunter_leads.py")]
         if args.min_score is not None:
             cmd += ["--min-score", str(args.min_score)]
-        if args.source:
+        if args.source is not None:
             cmd += ["--source", args.source]
     else:  # vault
         cmd = [sys.executable, str(HERE / "ingest_vault_notes.py")]
