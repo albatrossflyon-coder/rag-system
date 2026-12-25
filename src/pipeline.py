@@ -20,7 +20,8 @@ class RagStack(NamedTuple):
 def build_rag_stack(corpus_path: Path, top_k: int, rerank_top_k: int, chunk_size: int, chunk_overlap: int,
                      collection_name: str, use_cohere: bool = False, use_pinecone: bool = False,
                      active_focus_topics: Optional[List[str]] = None,
-                     feedback_store_path: Optional[Path] = None) -> RagStack:
+                     feedback_store_path: Optional[Path] = None,
+                     rag_router_enabled: bool = False) -> RagStack:
     """Build one independent loader/chunker/retriever/reranker/generator set for a given corpus.
 
     collection_name must be unique per stack -- two stacks sharing a Chroma
@@ -32,6 +33,9 @@ def build_rag_stack(corpus_path: Path, top_k: int, rerank_top_k: int, chunk_size
     feedback_store_path, if given, builds a FeedbackStore backing learning-from-failed-searches
     for this stack. Omit for a stack that shouldn't accumulate cross-session state, e.g. the
     public demo (anonymous one-off visitors, no reason to persist or share learned state).
+
+    rag_router_enabled turns on the rule-based RAG router, which classifies each
+    question and runs only the search steps that kind needs. Off by default.
     """
     from src.ingestion import CorpusLoader, SemanticChunker
     from src.reranking import CrossEncoderReranker
@@ -47,7 +51,9 @@ def build_rag_stack(corpus_path: Path, top_k: int, rerank_top_k: int, chunk_size
     )
     reranker = CrossEncoderReranker(use_cohere=use_cohere)
     generator = ClaudeGenerator()
-    return RagStack(loader, chunker, retriever, reranker, generator, new_pipeline_state())
+    state = new_pipeline_state()
+    state["rag_router_enabled"] = rag_router_enabled
+    return RagStack(loader, chunker, retriever, reranker, generator, state)
 
 
 def new_pipeline_state() -> Dict[str, Any]:
@@ -56,6 +62,7 @@ def new_pipeline_state() -> Dict[str, Any]:
         "documents": 0,
         "chunks": 0,
         "sources": [],
+        "rag_router_enabled": False,
     }
 
 

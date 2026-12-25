@@ -50,6 +50,9 @@ if BaseSettings is not None:
         chunk_max_tokens: int = 1024
         chunk_overlap: int = 100
 
+        # Router Config: off by default, old behavior is every question runs every search step
+        rag_router_enabled: bool = False
+
         model_config = SettingsConfigDict(env_file=BASE_DIR / ".env", case_sensitive=False)
 else:
     def _read_env_file() -> dict[str, str]:
@@ -104,6 +107,8 @@ else:
             self.active_focus_topics: str = get_value("ACTIVE_FOCUS_TOPICS", "job search,rag-system")
             self.chunk_max_tokens: int = get_value("CHUNK_MAX_TOKENS", 1024, int)
             self.chunk_overlap: int = get_value("CHUNK_OVERLAP", 100, int)
+
+            self.rag_router_enabled: bool = get_value("RAG_ROUTER_ENABLED", False, lambda v: v.lower() == "true")
 
 
 settings = Settings()

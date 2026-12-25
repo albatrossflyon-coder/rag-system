@@ -10,6 +10,7 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from src.pipeline import build_rag_stack, bootstrap_corpus as bootstrap_local_corpus
+from src.router import route_query
 from src.verification import verify_citations, assess_confidence, parse_conflicts, decide_action, build_clarifying_question
 from config.settings import settings
 
@@ -38,6 +39,7 @@ else:
         use_pinecone=settings.deployment_env == "production",
         active_focus_topics=[topic.strip() for topic in settings.active_focus_topics.split(",") if topic.strip()],
         feedback_store_path=settings.corpus_path.parent / ".retrieval_feedback.json",
+        rag_router_enabled=settings.rag_router_enabled,
     )
     agent = build_agent(
         personal.retriever,
@@ -56,6 +58,7 @@ demo = build_rag_stack(
     chunk_overlap=settings.chunk_overlap,
     collection_name="demo_corpus",
     use_cohere=bool(settings.cohere_api_key),
+    rag_router_enabled=settings.rag_router_enabled,
 )
 
 app = FastAPI(title="RAG System", version="0.1.0")
@@ -95,6 +98,9 @@ class QueryResponse(BaseModel):
     conflicts: List[str] = []
     action: str = "answer"
     clarifying_question: Optional[str] = None
+    # Router details: the question kind and which search steps actually ran.
+    question_kind: str = "general"
+    steps_run: List[str] = []
 
 class ChatResponse(BaseModel):
     answer: str
@@ -124,36 +130,61 @@ def _ask(stack, query: str, top_k: Optional[int]) -> QueryResponse:
     if not stack.pipeline_state["ready"]:
         raise HTTPException(status_code=503, detail="Corpus not yet indexed.")
 
-    effective_top_k = top_k or settings.rerank_top_k
-    results = stack.retriever.retrieve_hybrid(query)
-    reranked = stack.reranker.rerank(query, results, top_k=effective_top_k)
-    response, citation_check, confidence, conflicts = _generate_and_check(stack, query, reranked)
+    router_enabled = stack.pipeline_state.get("rag_router_enabled", False)
+    routing = route_query(query, router_enabled=router_enabled)
+    question_kind = routing["question_kind"]
+    steps_to_run = routing["steps_to_run"]
 
-    # Sufficiency retry: the first pass found the evidence lacking, so widen the
-    # retrieval window once (not a query rewrite -- no second LLM call needed for
-    # this) and try again. `retried` reports whether a retry was ATTEMPTED, not
-    # whether it succeeded -- the final `confidence` field already tells the
-    # caller that. A silently-attempted-but-failed retry would be exactly the
-    # kind of hidden behavior this whole project is trying not to have.
+    effective_top_k = top_k or settings.rerank_top_k
+
+    # A greeting needs no corpus search and no generation.
+    if "retrieve" not in steps_to_run:
+        return QueryResponse(
+            answer="Hi. Ask me a question about the corpus and I will look it up.",
+            sources=[],
+            confidence="high",
+            citation_check=CitationCheck(checked=0, supported=0, citations=[]),
+            action="answer",
+            question_kind=question_kind,
+            steps_run=[],
+        )
+
+    results = stack.retriever.retrieve_hybrid(query)
+    steps_run = ["retrieve"]
+    if "rerank" in steps_to_run:
+        reranked = stack.reranker.rerank(query, results, top_k=effective_top_k)
+        steps_run.append("rerank")
+    else:
+        reranked = results[:effective_top_k]
+
+    response, citation_check, confidence, conflicts = _generate_and_check(stack, query, reranked)
+    steps_run.append("generate")
+
     retried = False
     context_used = reranked
     if confidence == "insufficient_evidence":
+        # One wider retry before giving up: triple the retriever's own candidate
+        # pool, rerank it with the reranker's default cap, and generate once more.
+        wider_results = stack.retriever.retrieve_hybrid(
+            query,
+            top_k=stack.retriever.top_k * 3,
+        )
+        wider_reranked = stack.reranker.rerank(query, wider_results)
         retried = True
-        wider_results = stack.retriever.retrieve_hybrid(query, top_k=stack.retriever.top_k * 3)
-        wider_reranked = stack.reranker.rerank(query, wider_results, top_k=effective_top_k * 2)
-        wider_response, wider_citation_check, wider_confidence, wider_conflicts = _generate_and_check(stack, query, wider_reranked)
-        context_used = wider_reranked  # the more complete search attempt either way
+        context_used = wider_reranked
+        wider_response, wider_citation_check, wider_confidence, wider_conflicts = _generate_and_check(
+            stack, query, wider_reranked
+        )
         if wider_confidence != "insufficient_evidence":
-            response, citation_check, confidence, conflicts = wider_response, wider_citation_check, wider_confidence, wider_conflicts
-            # Learning from failed searches: the first pass genuinely missed, the wider one
-            # found it -- remember which source(s) actually answered so a similar future
-            # query can be boosted toward them directly instead of needing its own retry.
+            response, citation_check, confidence, conflicts = (
+                wider_response,
+                wider_citation_check,
+                wider_confidence,
+                wider_conflicts,
+            )
             if stack.retriever.feedback_store:
                 stack.retriever.feedback_store.record_resolution(query, wider_response["sources"])
 
-    # The knowledge-state agent's decision: act on the confidence state instead of just
-    # reporting it. Only "still insufficient after a genuine widened retry" changes behavior --
-    # everything else answers as before, just with an explicit action label.
     action = decide_action(confidence, retried)
     clarifying_question = build_clarifying_question(context_used) if action == "clarify" else None
 
@@ -166,6 +197,8 @@ def _ask(stack, query: str, top_k: Optional[int]) -> QueryResponse:
         action=action,
         clarifying_question=clarifying_question,
         retrieval_retried=retried,
+        question_kind=question_kind,
+        steps_run=steps_run,
     )
 
 
