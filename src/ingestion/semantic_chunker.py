@@ -116,6 +116,8 @@ class SemanticChunker:
 
     def _split_table(self, table: str, start: int) -> List[Tuple[str, int]]:
         """Split an oversized table by rows, repeating its header in each piece."""
+        if table is None:
+            return []
         lines = table.splitlines()
         if not lines:
             return []
