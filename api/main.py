@@ -91,6 +91,7 @@ class CitationRecord(BaseModel):
 class CitationCheck(BaseModel):
     checked: int
     supported: int
+    flagged: List[CitationRecord] = []
     citations: List[CitationRecord]
 
 class QueryResponse(BaseModel):
