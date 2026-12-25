@@ -53,6 +53,15 @@ def cmd_status(args) -> int:
     from query_local import build_pipeline
 
     _, _, pipeline_state = build_pipeline()
+    if not isinstance(pipeline_state, dict):
+        pipeline_state = {}
+
+    raw_sources = pipeline_state.get("sources") or []
+    if isinstance(raw_sources, str):
+        raw_sources = [raw_sources]
+    elif not isinstance(raw_sources, (list, tuple, set)):
+        raw_sources = []
+    sources = [source for source in raw_sources if isinstance(source, str)]
 
     info = {
         "corpus_path": str(settings.corpus_path),
@@ -61,10 +70,10 @@ def cmd_status(args) -> int:
         "api_port": settings.api_port,
         "anthropic_api_key_set": bool(settings.anthropic_api_key),
         "cohere_api_key_set": bool(settings.cohere_api_key),
-        "ready": pipeline_state["ready"],
-        "documents": pipeline_state["documents"],
-        "chunks": pipeline_state["chunks"],
-        "sources": pipeline_state["sources"],
+        "ready": pipeline_state.get("ready", False),
+        "documents": pipeline_state.get("documents", 0),
+        "chunks": pipeline_state.get("chunks", 0),
+        "sources": sources,
     }
     if args.json:
         print(json.dumps(info, indent=2))
