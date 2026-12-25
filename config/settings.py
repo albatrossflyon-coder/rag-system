@@ -79,9 +79,9 @@ else:
 
             def get_value(name: str, default, cast=None):
                 raw = os.getenv(name)
-                if raw is None:
+                if raw is None or raw == "":
                     raw = env_values.get(name)
-                if raw is None:
+                if raw is None or raw == "":
                     return default
                 return cast(raw) if cast else raw
 
