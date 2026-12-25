@@ -56,6 +56,8 @@ class SemanticChunker:
         """
         lines: List[Tuple[int, int, str]] = []
         offset = 0
+        if not text:
+            return []
         for line in text.splitlines(keepends=True):
             content = line.rstrip("\r\n")
             lines.append((offset, offset + len(content), content))
