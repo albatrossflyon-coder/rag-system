@@ -170,6 +170,18 @@ def _answer(stack, query: str, top_k: Optional[int]) -> QueryResponse:
         else:
             reranked = results[:effective_top_k]
 
+        # If no results found, return "I don't know" instead of raising ValueError
+        if not reranked:
+            return QueryResponse(
+                answer="I don't have information on this in the provided context.",
+                sources=[],
+                confidence="insufficient_evidence",
+                citation_check=CitationCheck(checked=0, supported=0, citations=[]),
+                action="answer",
+                question_kind=question_kind,
+                steps_run=steps_run,
+            )
+
         response, citation_check, confidence, conflicts = _generate_and_check(stack, query, reranked)
         steps_run.append("generate")
 
@@ -185,8 +197,13 @@ def _answer(stack, query: str, top_k: Optional[int]) -> QueryResponse:
             retried = True
             wider_results = stack.retriever.retrieve_hybrid(query, top_k=stack.retriever.top_k * 3)
             wider_reranked = stack.reranker.rerank(query, wider_results, top_k=effective_top_k * 2)
-            wider_response, wider_citation_check, wider_confidence, wider_conflicts = _generate_and_check(stack, query, wider_reranked)
             context_used = wider_reranked  # the more complete search attempt either way
+            # An empty wider search has nothing to generate from either: keep the
+            # first pass's honest refusal rather than calling the generator with none.
+            if not wider_reranked:
+                wider_confidence = "insufficient_evidence"
+            else:
+                wider_response, wider_citation_check, wider_confidence, wider_conflicts = _generate_and_check(stack, query, wider_reranked)
             if wider_confidence != "insufficient_evidence":
                 response, citation_check, confidence, conflicts = wider_response, wider_citation_check, wider_confidence, wider_conflicts
                 # Learning from failed searches: the first pass genuinely missed, the wider one
