@@ -19,7 +19,7 @@ from typing import Any, Dict, List, TypedDict
 
 from langgraph.graph import END, StateGraph
 
-from src.generation.claude_generator import call_claude
+from src.generation.claude_generator import build_guarded_context, call_claude
 
 
 class AgentState(TypedDict):
@@ -39,9 +39,7 @@ Reply with only the single word label, nothing else."""
 
 
 def _context_block(retrieved: List[Dict[str, Any]]) -> str:
-    return "\n\n".join(
-        f"[Source: {doc.get('source', 'unknown')}]\n{doc['content']}" for doc in retrieved
-    )
+    return build_guarded_context(retrieved)
 
 
 def _sources(retrieved: List[Dict[str, Any]]) -> List[str]:
