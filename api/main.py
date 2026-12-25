@@ -264,8 +264,12 @@ async def ask(request: QueryRequest):
 @app.post("/demo/ask", response_model=QueryResponse)
 async def demo_ask(request: QueryRequest):
     """Public demo endpoint: same RAG pipeline, but only ever sees real public job postings, never personal data."""
+    if not request.query.strip():
+        raise HTTPException(status_code=400, detail="Query must not be empty.")
     try:
         return _ask(demo, request.query, request.top_k)
+    except HTTPException:
+        raise
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except RuntimeError as e:
