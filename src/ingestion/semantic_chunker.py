@@ -89,16 +89,16 @@ class SemanticChunker:
         blocks: List[Tuple[str, int, bool]] = []
         position = start
         while position < end:
-            separator = text.find("\n\n", position, end)
-            raw_end = separator if separator != -1 else end
+            separator = re.search(r"\r?\n[ \t]*\r?\n", text[position:end])
+            raw_end = position + separator.start() if separator is not None else end
             raw = text[position:raw_end]
             stripped = raw.strip()
             if stripped:
                 leading = len(raw) - len(raw.lstrip())
                 blocks.append((stripped, position + leading, False))
-            if separator == -1:
+            if separator is None:
                 break
-            position = separator + 2
+            position += separator.end()
         return blocks
 
     def _blocks(self, text: str) -> List[Tuple[str, int, bool]]:
