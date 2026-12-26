@@ -256,8 +256,24 @@ class SemanticChunker:
                 #    space or sitting at the end of the window.
                 for index in range(len(window) - 1, -1, -1):
                     if window[index] in ".!?" and (
-                        index + 1 == len(window) or (window[index + 1].isspace() and (index + 2 >= len(window) or not window[index + 2].isupper()))
+                        index + 1 == len(window)
+                        or window[index + 1].isspace()
                     ):
+                        # Check if the word before the period is an abbreviation
+                        # (e.g., Dr., Mr., Ms., Mrs., Prof.) - these should not trigger a split
+                        start_of_word = index
+                        while start_of_word > 0 and window[start_of_word - 1].isalpha():
+                            start_of_word -= 1
+                        word_before_period = window[start_of_word:index].strip()
+                        word_no_dot = word_before_period.rstrip(".").lower()
+                        ABBREVIATIONS = {
+                            "dr", "mr", "mrs", "ms", "prof", "sr", "jr", "st",
+                            "ave", "blvd", "deg", "gov", "hon", "hr", "intl",
+                            "liq", "mag", "min", "mon", "neg", "pos", "sec",
+                            "vol", "est", "rep", "sen", "govt",
+                        }
+                        if word_no_dot in ABBREVIATIONS:
+                            continue  # don't split at this abbreviation
                         cut_pos = index + 1
                         break
 
