@@ -48,13 +48,13 @@ class CrossEncoderReranker:
 
         # Retrieval already computed and cached these vectors (vector_store.get_embedding) --
         # only re-embed documents that arrive without one (e.g. hand-built dicts in tests).
-        missing = [i for i, document in enumerate(documents) if "embedding" not in document]
+        missing = [i for i, document in enumerate(documents) if "embedding" not in document or document.get("embedding") is None]
         fresh_embeddings = (
-            embed_texts(self._embedding_model, [documents[i]["content"] for i in missing]) if missing else []
+            embed_texts(self._embedding_model, [documents[i].get("content", "") for i in missing]) if missing else []
         )
         fresh_by_index = dict(zip(missing, fresh_embeddings))
         document_embeddings = [
-            document["embedding"] if "embedding" in document else fresh_by_index[i]
+            document.get("embedding") if "embedding" in document and document.get("embedding") is not None else fresh_by_index[i]
             for i, document in enumerate(documents)
         ]
 
