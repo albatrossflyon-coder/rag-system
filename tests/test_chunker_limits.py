@@ -31,12 +31,18 @@ def one_second_alarm():
 
 @unittest.skipUnless(hasattr(signal, "SIGALRM"), "needs SIGALRM")
 class ChunkerLimitTests(unittest.TestCase):
-    def test_table_with_oversized_first_row_is_one_piece(self):
+    def test_table_with_oversized_first_row_is_cut_to_fit(self):
+        # Card 2094: a row that does not fit next to the header is cut into
+        # pieces that each fit under chunk_size, repeating the header every
+        # time, never as a useless header-only piece, and no data is lost.
         table = "| Service | Cost |\n| --- | --- |\n| Compute | $1,250.00 |"
         pieces = SemanticChunker(chunk_size=40, overlap=5)._split_text(table)
-        self.assertEqual(len(pieces), 1, [p for p, _ in pieces])
-        self.assertIn("| Service | Cost |", pieces[0][0])
-        self.assertIn("| Compute | $1,250.00 |", pieces[0][0])
+        self.assertGreater(len(pieces), 1, [p for p, _ in pieces])
+        for piece, _ in pieces:
+            self.assertLessEqual(len(piece), 40)
+            self.assertIn("| Service | Cost |", piece)
+        rows = [piece[0].split("| --- | --- |\n", 1)[1] for piece in pieces]
+        self.assertEqual("".join(rows), "| Compute | $1,250.00 |")
 
     def test_overlap_equal_to_chunk_size_terminates(self):
         with one_second_alarm():
