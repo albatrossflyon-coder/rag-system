@@ -10,7 +10,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from src.generation.claude_generator import call_claude
+from src.generation.claude_generator import call_claude, build_guarded_context
 
 
 def _mock_response(text: str, usage: dict):
@@ -94,5 +94,21 @@ class CallClaudeFallbackTests(unittest.TestCase):
         self.assertEqual(call_claude("system", "user"), "recovered")
 
 
+
+
+class BuildGuardedContextTests(unittest.TestCase):
+    """Tests for build_guarded_context function."""
+
+    def test_build_guarded_context_missing_content_key(self):
+        """Docs without a 'content' key must not raise KeyError."""
+        docs = [{'source': 'x'}]  # no 'content' field
+        result = build_guarded_context(docs)
+        self.assertIsInstance(result, str)
+
+    def test_build_guarded_context_with_content_key(self):
+        """Docs with a 'content' key work correctly."""
+        docs = [{'source': 'x', 'content': 'hello world'}]
+        result = build_guarded_context(docs)
+        self.assertIn('hello world', result)
 if __name__ == "__main__":
     unittest.main()
