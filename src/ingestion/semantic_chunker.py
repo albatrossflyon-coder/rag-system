@@ -256,7 +256,7 @@ class SemanticChunker:
                 #    space or sitting at the end of the window.
                 for index in range(len(window) - 1, -1, -1):
                     if window[index] in ".!?" and (
-                        index + 1 == len(window) or window[index + 1].isspace()
+                        index + 1 == len(window) or (window[index + 1].isspace() and (index + 2 >= len(window) or not window[index + 2].isupper()))
                     ):
                         cut_pos = index + 1
                         break
