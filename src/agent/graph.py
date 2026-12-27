@@ -54,7 +54,7 @@ def build_agent(retriever, reranker, rerank_top_k: int = 5, leads_path: Path | N
     """
 
     def classify_intent(state: AgentState) -> AgentState:
-        label = call_claude(INTENT_PROMPT, state["query"], max_tokens=10).strip().lower()
+        label = (call_claude(INTENT_PROMPT, state["query"], max_tokens=10) or "").strip().lower()
         intent = label if label in ("rank", "draft", "answer") else "answer"
         return {**state, "intent": intent}
 
