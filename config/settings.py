@@ -83,12 +83,7 @@ else:
                     raw = env_values.get(name)
                 if raw is None or raw == "":
                     return default
-                if cast:
-                    try:
-                        return cast(raw)
-                    except (ValueError, TypeError):
-                        return default
-                return raw
+                return cast(raw) if cast else raw
 
             self.anthropic_api_key: Optional[str] = get_value("ANTHROPIC_API_KEY", None)
             self.anthropic_base_url: Optional[str] = get_value("ANTHROPIC_BASE_URL", None)
