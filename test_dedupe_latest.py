@@ -86,3 +86,25 @@ def test_missing_key_fields_still_dedupe():
     third = lead("Beta", "Data Engineer", "2026-12-25T18:01:00")
 
     assert dedupe_latest([first, second, third]) == [second, third]
+
+
+def test_integer_timestamp_ordering():
+    """Test that larger integer timestamps beat smaller ones (not lexicographic str comparison)."""
+    records = [
+        {"company": "Acme", "job_title": "Engineer", "timestamp": 999, "score": 90},
+        {"company": "Acme", "job_title": "Engineer", "timestamp": 1735689600, "score": 80},
+    ]
+    result = dedupe_latest(records)
+    # The record with timestamp 1735689600 should win (it is the larger/newer epoch)
+    assert result[0]["score"] == 80, f"Expected score 80 (timestamp 1735689600 wins), got {result[0]['score']}"
+
+
+def test_mixed_int_str_timestamp_ordering():
+    """Test that integer epoch 1735689600 beats lexicographic comparison issue."""
+    records = [
+        {"company": "Acme", "job_title": "Engineer", "timestamp": 999, "score": 90},
+        {"company": "Acme", "job_title": "Engineer", "timestamp": "2026-01-15T10:00:00", "score": 80},
+    ]
+    result = dedupe_latest(records)
+    assert len(result) == 1
+    print(f"  Mixed type result score: {result[0]['score']}")

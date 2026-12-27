@@ -16,6 +16,27 @@ DEFAULT_SOURCE = Path(r"C:\Repos\job-hunter\pipeline_log.jsonl")
 OUTPUT_PATH = Path(__file__).parent / "data" / "corpus" / "job-hunter-leads.json"
 
 
+def normalize_timestamp(raw):
+    """Normalize a timestamp value to a comparable (int, float) tuple.
+
+    Returns:
+        (1, float_val) for numeric/parseable string values,
+        (2, raw_str) for non-numeric strings (ISO lexicographic),
+        (0, 0.0) for booleans/None.
+    """
+    if isinstance(raw, bool) or raw is None:
+        return (0, 0.0)
+    elif isinstance(raw, (int, float)):
+        return (1, float(raw))
+    elif isinstance(raw, str):
+        try:
+            return (1, float(raw))  # "999" -> 999.0, ordered numerically
+        except ValueError:
+            return (2, raw)  # ISO strings: lexicographic among themselves
+    else:
+        return (0, 0.0)
+
+
 def load_records(source: Path) -> list[dict]:
     records = []
     with source.open(encoding="utf-8") as f:
@@ -39,8 +60,9 @@ def dedupe_latest(records: list[dict]) -> list[dict]:
             continue
         key = (record.get("company", ""), record.get("job_title", ""))
         existing = latest.get(key)
-        timestamp = record.get("timestamp") or ""
-        if existing is None or timestamp > (existing.get("timestamp") or ""):
+        timestamp = normalize_timestamp(record.get("timestamp"))
+        existing_ts = normalize_timestamp(existing.get("timestamp") if existing else None)
+        if existing is None or timestamp > existing_ts:
             latest[key] = record
     return list(latest.values())
 
