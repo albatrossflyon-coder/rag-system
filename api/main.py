@@ -251,6 +251,8 @@ async def ask(request: QueryRequest):
     """Ask a question against Chris's real corpus; return grounded answer + sources."""
     if settings.public_deployment:
         raise HTTPException(status_code=404, detail="Not found")
+    if not request.query.strip():
+        raise HTTPException(status_code=400, detail="Query must not be empty.")
     try:
         return _ask(personal, request.query, request.top_k)
     except ValueError as e:
@@ -283,6 +285,8 @@ async def chat(request: QueryRequest):
     """Agentic endpoint: classifies intent (answer/rank/draft) and reasons accordingly."""
     if settings.public_deployment:
         raise HTTPException(status_code=404, detail="Not found")
+    if not request.query.strip():
+        raise HTTPException(status_code=400, detail="Query must not be empty.")
     try:
         if not personal.pipeline_state["ready"]:
             raise HTTPException(status_code=503, detail="Corpus not yet indexed.")
