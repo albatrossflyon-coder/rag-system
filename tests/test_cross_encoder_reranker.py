@@ -3,9 +3,26 @@
 from types import ModuleType
 import sys
 
-# Stub chromadb before any imports that need it
+# Stub chromadb and fastembed before any imports that need them
 chromadb_stub = ModuleType('chromadb')
 sys.modules['chromadb'] = chromadb_stub
+
+fastembed_stub = ModuleType('fastembed')
+
+
+class _FakeVec(list):
+    def tolist(self):
+        return list(self)
+
+
+class _FakeModel:
+    def embed(self, texts, **k):
+        # Return one 384-dim embedding vector per text
+        return [_FakeVec([0.0] * 384) for _ in texts]
+
+
+fastembed_stub.TextEmbedding = lambda *a, **k: _FakeModel()
+sys.modules['fastembed'] = fastembed_stub
 
 import pytest
 
