@@ -1,11 +1,53 @@
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
+
+# Stub chromadb and fastembed so src.retrieval can import without the real packages
+_chromadb = types.ModuleType("chromadb")
+
+
+class _FakeCollection:
+    def __init__(self, *a, **k):
+        pass
+
+
+class _FakeClient:
+    def get_or_create_collection(self, *a, **k):
+        return _FakeCollection()
+
+
+_chromadb.PersistentClient = lambda *a, **k: _FakeClient()
+sys.modules["chromadb"] = _chromadb
+
+_fastembed = types.ModuleType("fastembed")
+
+
+class _FakeVec(list):
+    def tolist(self):
+        return list(self)
+
+
+class _FakeModel:
+    def embed(self, texts, **k):
+        # Deterministic vectors so similar queries match and dissimilar ones do not.
+        vectors = []
+        for text in texts:
+            if text.startswith("how do I"):
+                base = [1.0, 0.5] + [0.0] * 62
+            else:
+                base = [-1.0, 0.1] + [0.0] * 62
+            vectors.append(_FakeVec(base))
+        return vectors
+
+
+_fastembed.TextEmbedding = lambda *a, **k: _FakeModel()
+sys.modules["fastembed"] = _fastembed
 
 from src.retrieval import FeedbackStore
 
