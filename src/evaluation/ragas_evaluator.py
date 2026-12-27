@@ -38,6 +38,12 @@ class RagasEvaluator:
                 "passed": False,
             }
 
+        for i, r in enumerate(results):
+            if not isinstance(r, dict):
+                raise TypeError(
+                    f"result entry {i} must be a dict, got {type(r).__name__}"
+                )
+
         eval_data = {
             "question": [r["question"] for r in results],
             "answer": [r["answer"] for r in results],

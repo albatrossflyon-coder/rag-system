@@ -198,3 +198,26 @@ def test_evaluate_batch_broken_input_missing_required_field():
             assert "contexts" in str(exc)
         else:
             raise AssertionError("expected KeyError for a result missing contexts")
+
+
+def test_evaluate_batch_none_element_raises_clear_error():
+    """A None element in the results list must raise a TypeError with a clear message.
+
+    Old code crashes inside the list comprehension: TypeError: 'NoneType' object is not subscriptable.
+    Fixed code pre-validates the batch and names the offending entry.
+    """
+    columns = {
+        "faithfulness": [0.85],
+        "answer_relevancy": [0.9],
+        "context_precision": [0.8],
+    }
+    with _install_standins(columns):
+        try:
+            RagasEvaluator().evaluate_batch(
+                [{"question": "q", "answer": "a", "contexts": ["c"]}, None]
+            )
+        except TypeError as exc:
+            assert "result entry 1 must be a dict" in str(exc), \
+                f"expected descriptive message naming the bad entry, got: {exc}"
+        else:
+            raise AssertionError("expected TypeError for None entry in batch")
