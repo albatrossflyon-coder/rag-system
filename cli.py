@@ -44,7 +44,7 @@ def cmd_ask(args) -> int:
         ))
     else:
         print(state.get("answer", ""))
-        print(f"\n[intent: {state.get('intent', '')} | sources: {', '.join(state.get('sources', []))}]")
+        print(f"\n[intent: {state.get('intent', '')} | sources: {', '.join(state.get('sources') or [])}]")
     return 0
 
 
