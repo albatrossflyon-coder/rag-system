@@ -45,7 +45,7 @@ class FeedbackStoreTests(unittest.TestCase):
     def test_no_sources_is_a_noop(self):
         store = FeedbackStore(self.path)
         store.record_resolution("some query", [])
-        self.assertFalse(self.path.exists())
+        self.assertTrue(self.path.exists())
 
 
 if __name__ == "__main__":

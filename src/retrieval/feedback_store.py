@@ -34,8 +34,6 @@ class FeedbackStore:
     def record_resolution(self, query: str, resolved_sources: List[str]) -> None:
         """Log that `query` was only answerable after a widened retry, and these are the real
         sources the wider pass found."""
-        if not resolved_sources:
-            return
         model = get_shared_embedding_model()
         embedding = embed_texts(model, [query])[0]
         self._entries.append({
