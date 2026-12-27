@@ -162,7 +162,7 @@ def _answer(stack, query: str, top_k: Optional[int]) -> QueryResponse:
         )
 
     def produce() -> QueryResponse:
-        results = stack.retriever.retrieve_hybrid(query)
+        results = stack.retriever.retrieve_hybrid(query, top_k=top_k)
         steps_run = ["retrieve"]
         if "rerank" in steps_to_run:
             reranked = stack.reranker.rerank(query, results, top_k=effective_top_k)
