@@ -24,7 +24,9 @@ def load_records(source: Path) -> list[dict]:
             if not line:
                 continue
             try:
-                records.append(json.loads(line))
+                parsed = json.loads(line)
+                if isinstance(parsed, dict):
+                    records.append(parsed)
             except json.JSONDecodeError:
                 continue
     return records
@@ -32,10 +34,36 @@ def load_records(source: Path) -> list[dict]:
 
 def dedupe_latest(records: list[dict]) -> list[dict]:
     latest: dict[tuple[str, str], dict] = {}
-    for record in records:
+    for record in records or []:
+        if not isinstance(record, dict):
+            continue
         key = (record.get("company", ""), record.get("job_title", ""))
         existing = latest.get(key)
-        if existing is None or record.get("timestamp", "") > existing.get("timestamp", ""):
+        raw = record.get("timestamp")
+        if isinstance(raw, bool) or raw is None:
+            timestamp = (0, 0.0)
+        elif isinstance(raw, (int, float)):
+            timestamp = (1, float(raw))
+        elif isinstance(raw, str):
+            try:
+                timestamp = (1, float(raw))          # "999" -> 999.0, ordered numerically
+            except ValueError:
+                timestamp = (2, raw)                 # ISO strings: lexicographic among themselves
+        else:
+            timestamp = (0, 0.0)
+        existing_raw = existing.get("timestamp") if existing else None
+        if isinstance(existing_raw, bool) or existing_raw is None:
+            existing_ts = (0, 0.0)
+        elif isinstance(existing_raw, (int, float)):
+            existing_ts = (1, float(existing_raw))
+        elif isinstance(existing_raw, str):
+            try:
+                existing_ts = (1, float(existing_raw))
+            except ValueError:
+                existing_ts = (2, existing_raw)
+        else:
+            existing_ts = (0, 0.0)
+        if existing is None or timestamp > existing_ts:
             latest[key] = record
     return list(latest.values())
 

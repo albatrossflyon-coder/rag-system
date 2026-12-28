@@ -30,6 +30,14 @@ class RagasEvaluator:
                 "Install them with: pip install ragas datasets"
             )
 
+        if not results:
+            return {
+                "faithfulness": 0.0,
+                "answer_relevancy": 0.0,
+                "context_precision": 0.0,
+                "passed": False,
+            }
+
         eval_data = {
             "question": [r["question"] for r in results],
             "answer": [r["answer"] for r in results],

@@ -28,7 +28,10 @@ class CorpusLoader:
         for json_file in self.corpus_path.rglob("*.json"):
             file_modified_at = json_file.stat().st_mtime
             with open(json_file) as f:
-                data = json.load(f)
+                try:
+                    data = json.load(f)
+                except json.JSONDecodeError:
+                    continue
                 if isinstance(data, list):
                     for index, item in enumerate(data):
                         metadata = dict(item.get("metadata", {}))

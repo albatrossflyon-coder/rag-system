@@ -16,13 +16,18 @@ MAX_BYTES = 1_000_000  # then it becomes ask_log.jsonl.1, and only that one old 
 
 def write_line(entry: dict) -> None:
     try:
-        LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
-        if LOG_FILE.exists() and LOG_FILE.stat().st_size >= MAX_BYTES:
-            os.replace(LOG_FILE, LOG_FILE.with_name(LOG_FILE.name + ".1"))
-        with LOG_FILE.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
-    except (OSError, TypeError, ValueError):
+        serialized = json.dumps(entry, ensure_ascii=False) + "\n"
+    except (TypeError, ValueError):
         pass
+    else:
+        try:
+            LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+            if LOG_FILE.exists() and LOG_FILE.stat().st_size >= MAX_BYTES:
+                os.replace(LOG_FILE, LOG_FILE.with_name(LOG_FILE.name + ".1"))
+            with LOG_FILE.open("a", encoding="utf-8") as handle:
+                handle.write(serialized)
+        except OSError:
+            pass
 
 
 def logged(corpus: str, question: str, answer, keep_words: bool = False):

@@ -44,6 +44,8 @@ def embed_texts(model: TextEmbedding, texts: List[str]) -> List[List[float]]:
 
 def cosine_similarity(left: List[float], right: List[float]) -> float:
     """Shared by the retriever, reranker, and citation checker -- all three compare embedding vectors."""
+    if left and right and len(left) != len(right):
+        raise ValueError("cosine_similarity requires vectors of the same length")
     dot = sum(a * b for a, b in zip(left, right))
     norm_left = math.sqrt(sum(a * a for a in left))
     norm_right = math.sqrt(sum(b * b for b in right))

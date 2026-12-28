@@ -25,6 +25,9 @@ UNKNOWN_ANSWER_MARKERS = (
     "i don't know",
     "i do not know",
     "i dont know",
+    "not have enough information",
+    "documents do not contain",
+    "context does not contain",
 )
 
 

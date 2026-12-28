@@ -91,6 +91,7 @@ class CitationRecord(BaseModel):
 class CitationCheck(BaseModel):
     checked: int
     supported: int
+    flagged: List[CitationRecord] = []
     citations: List[CitationRecord]
 
 class QueryResponse(BaseModel):
@@ -169,6 +170,18 @@ def _answer(stack, query: str, top_k: Optional[int]) -> QueryResponse:
         else:
             reranked = results[:effective_top_k]
 
+        # If no results found, return "I don't know" instead of raising ValueError
+        if not reranked:
+            return QueryResponse(
+                answer="I don't have information on this in the provided context.",
+                sources=[],
+                confidence="insufficient_evidence",
+                citation_check=CitationCheck(checked=0, supported=0, citations=[]),
+                action="answer",
+                question_kind=question_kind,
+                steps_run=steps_run,
+            )
+
         response, citation_check, confidence, conflicts = _generate_and_check(stack, query, reranked)
         steps_run.append("generate")
 
@@ -184,8 +197,13 @@ def _answer(stack, query: str, top_k: Optional[int]) -> QueryResponse:
             retried = True
             wider_results = stack.retriever.retrieve_hybrid(query, top_k=stack.retriever.top_k * 3)
             wider_reranked = stack.reranker.rerank(query, wider_results, top_k=effective_top_k * 2)
-            wider_response, wider_citation_check, wider_confidence, wider_conflicts = _generate_and_check(stack, query, wider_reranked)
             context_used = wider_reranked  # the more complete search attempt either way
+            # An empty wider search has nothing to generate from either: keep the
+            # first pass's honest refusal rather than calling the generator with none.
+            if not wider_reranked:
+                wider_confidence = "insufficient_evidence"
+            else:
+                wider_response, wider_citation_check, wider_confidence, wider_conflicts = _generate_and_check(stack, query, wider_reranked)
             if wider_confidence != "insufficient_evidence":
                 response, citation_check, confidence, conflicts = wider_response, wider_citation_check, wider_confidence, wider_conflicts
                 # Learning from failed searches: the first pass genuinely missed, the wider one
@@ -233,6 +251,8 @@ async def ask(request: QueryRequest):
     """Ask a question against Chris's real corpus; return grounded answer + sources."""
     if settings.public_deployment:
         raise HTTPException(status_code=404, detail="Not found")
+    if not request.query.strip():
+        raise HTTPException(status_code=400, detail="Query must not be empty.")
     try:
         return _ask(personal, request.query, request.top_k)
     except ValueError as e:
@@ -246,8 +266,12 @@ async def ask(request: QueryRequest):
 @app.post("/demo/ask", response_model=QueryResponse)
 async def demo_ask(request: QueryRequest):
     """Public demo endpoint: same RAG pipeline, but only ever sees real public job postings, never personal data."""
+    if not request.query.strip():
+        raise HTTPException(status_code=400, detail="Query must not be empty.")
     try:
         return _ask(demo, request.query, request.top_k)
+    except HTTPException:
+        raise
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except RuntimeError as e:
@@ -261,6 +285,8 @@ async def chat(request: QueryRequest):
     """Agentic endpoint: classifies intent (answer/rank/draft) and reasons accordingly."""
     if settings.public_deployment:
         raise HTTPException(status_code=404, detail="Not found")
+    if not request.query.strip():
+        raise HTTPException(status_code=400, detail="Query must not be empty.")
     try:
         if not personal.pipeline_state["ready"]:
             raise HTTPException(status_code=503, detail="Corpus not yet indexed.")
@@ -279,18 +305,33 @@ async def chat(request: QueryRequest):
 @app.get("/health")
 async def health():
     """Health check."""
-    personal_ready = settings.public_deployment or personal.pipeline_state["ready"]
+    def state_of(stack):
+        state = getattr(stack, "pipeline_state", None)
+        return state if isinstance(state, dict) else {}
+
+    def count(state, key):
+        value = state.get(key, 0)
+        return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else 0
+
+    demo_state = state_of(demo)
+    demo_ready = demo_state.get("ready") is True
+    if settings.public_deployment:
+        personal_ready = True
+    else:
+        personal_state = state_of(personal)
+        personal_ready = personal_state.get("ready") is True
+
     response = {
-        "status": "ok" if personal_ready and demo.pipeline_state["ready"] else "initializing",
+        "status": "ok" if personal_ready and demo_ready else "initializing",
         "demo": {
-            "documents": demo.pipeline_state["documents"],
-            "chunks": demo.pipeline_state["chunks"],
+            "documents": count(demo_state, "documents"),
+            "chunks": count(demo_state, "chunks"),
         },
     }
     if not settings.public_deployment:
         response["personal"] = {
-            "documents": personal.pipeline_state["documents"],
-            "chunks": personal.pipeline_state["chunks"],
+            "documents": count(personal_state, "documents"),
+            "chunks": count(personal_state, "chunks"),
         }
     return response
 
@@ -299,7 +340,8 @@ async def eval_run():
     """Run the deterministic benchmark against the personal corpus and return real, measured metrics."""
     if settings.public_deployment:
         raise HTTPException(status_code=404, detail="Not found")
-    if not personal.pipeline_state["ready"]:
+    pipeline_state = getattr(personal, "pipeline_state", None) or {}
+    if not pipeline_state.get("ready"):
         raise HTTPException(status_code=503, detail="Corpus not yet indexed.")
     from eval_benchmark import run_benchmark
     return run_benchmark(personal)

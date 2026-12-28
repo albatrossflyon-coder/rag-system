@@ -14,11 +14,15 @@ if str(REPO_ROOT) not in sys.path:
 # chromadb/fastembed are runtime dependencies of the real vector store and are not
 # needed here: this test patches VectorStore out entirely. Stub only the imports so
 # the retriever module can load without installing anything.
-if "chromadb" not in sys.modules:
+try:
+    import chromadb  # noqa: F401
+except ImportError:
     _chromadb = types.ModuleType("chromadb")
     _chromadb.PersistentClient = lambda *args, **kwargs: None
     sys.modules["chromadb"] = _chromadb
-if "fastembed" not in sys.modules:
+try:
+    import fastembed  # noqa: F401
+except ImportError:
     _fastembed = types.ModuleType("fastembed")
     _fastembed.TextEmbedding = type("TextEmbedding", (), {})
     sys.modules["fastembed"] = _fastembed

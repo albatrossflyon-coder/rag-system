@@ -185,6 +185,18 @@ class ClarifyingQuestionTests(unittest.TestCase):
         self.assertIn("mcp-protocol.md", question)
         self.assertIn("career-ops.md", question)
 
+    def test_trailing_text_after_last_citation_is_captured(self):
+        """Text after the final [Source: ...] marker is kept on the last claim."""
+        answer = "Buy apples [Source: fruits.md] for healthy eating"
+        context = [
+            {"source": "fruits.md", "content": "Apples are nutritious."}
+        ]
+        result = verify_citations(answer, context)
+        self.assertEqual(result["checked"], 1)
+        citation = result["citations"][0]
+        self.assertIn("healthy eating", citation["claim"])
+        self.assertTrue(citation["supported"])
+
     def test_empty_context_gives_generic_prompt(self):
         question = build_clarifying_question([])
         self.assertIn("rephrase", question.lower())

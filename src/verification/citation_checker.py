@@ -52,12 +52,15 @@ def _split_claims(answer: str) -> List[tuple]:
         claim_text = answer[last_end:match.start()].strip()
         claims.append((claim_text, match.group(1).strip()))
         last_end = match.end()
+    # Capture remaining text after the last [Source: ...] marker
+    if last_end < len(answer) and claims:
+        claims[-1] = (claims[-1][0] + " " + answer[last_end:].strip(), claims[-1][1])
     return claims
 
 
 def _provenance(document: Optional[Dict[str, Any]], key: str) -> Any:
     """Read optional provenance from a chunk, supporting old nested metadata."""
-    if not document:
+    if not isinstance(document, dict):
         return None
     value = document.get(key)
     if value is not None:

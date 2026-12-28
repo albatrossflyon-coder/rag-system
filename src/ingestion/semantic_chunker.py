@@ -34,7 +34,7 @@ class SemanticChunker:
         headings = []
         # Match ATX headings. The space after the hashes is optional so
         # '#Heading' is captured, and trailing closing hashes are stripped.
-        for match in re.finditer(r'^(#{1,3})(?!#)\s*(.+?)\s*$', text, re.MULTILINE):
+        for match in re.finditer(r'^(#{1,3})(?!#)[ \t]*(.+?)[ \t]*$', text, re.MULTILINE):
             hashes = match.group(1)
             heading_text = match.group(2).strip()
             heading_text = re.sub(r'\s*#+\s*$', '', heading_text).strip()
@@ -56,6 +56,8 @@ class SemanticChunker:
         """
         lines: List[Tuple[int, int, str]] = []
         offset = 0
+        if not text:
+            return []
         for line in text.splitlines(keepends=True):
             content = line.rstrip("\r\n")
             lines.append((offset, offset + len(content), content))
@@ -87,20 +89,22 @@ class SemanticChunker:
         blocks: List[Tuple[str, int, bool]] = []
         position = start
         while position < end:
-            separator = text.find("\n\n", position, end)
-            raw_end = separator if separator != -1 else end
+            separator = re.search(r"\r?\n[ \t]*\r?\n", text[position:end])
+            raw_end = position + separator.start() if separator is not None else end
             raw = text[position:raw_end]
             stripped = raw.strip()
             if stripped:
                 leading = len(raw) - len(raw.lstrip())
                 blocks.append((stripped, position + leading, False))
-            if separator == -1:
+            if separator is None:
                 break
-            position = separator + 2
+            position += separator.end()
         return blocks
 
     def _blocks(self, text: str) -> List[Tuple[str, int, bool]]:
         """Split text into paragraphs while keeping each markdown table whole."""
+        if text is None:
+            return []
         blocks: List[Tuple[str, int, bool]] = []
         cursor = 0
         for start, end in self._table_spans(text):
@@ -116,6 +120,8 @@ class SemanticChunker:
 
     def _split_table(self, table: str, start: int) -> List[Tuple[str, int]]:
         """Split an oversized table by rows, repeating its header in each piece."""
+        if table is None:
+            return []
         lines = table.splitlines()
         if not lines:
             return []
@@ -212,14 +218,44 @@ class SemanticChunker:
             current_has_table = False
 
             while len(current) > self.chunk_size:
-                chunks.append((current[: self.chunk_size], current_start))
-                overlap_text = current[self.chunk_size - self.overlap : self.chunk_size] if self.overlap else ""
+                # Find the best position to cut: sentence end > last space > raw count
+                limit = min(self.chunk_size, len(current) - 1)  # leave at least 1 char
+                window = current[:limit]
+                cut_pos = None
+
+                # 1. Last sentence end (. ! ?) in the second half of the limit (an
+                #    earlier one would leave a scrap), followed by a
+                #    space or sitting at the end of the window.
+                for index in range(len(window) - 1, limit // 2 - 1, -1):
+                    if window[index] in ".!?" and (
+                        index + 1 == len(window) or window[index + 1].isspace()
+                    ):
+                        cut_pos = index + 1
+                        break
+
+                if cut_pos is None:
+                    # 2. Last space inside the limit.
+                    last_space = window.rfind(" ", limit // 2)
+                    if last_space >= 0:
+                        cut_pos = last_space + 1
+                    else:
+                        # 3. Raw character count.
+                        cut_pos = self.chunk_size
+
+                # The loop must always move forward.
+                if cut_pos <= 0:
+                    cut_pos = 1
+                if cut_pos > len(current):
+                    cut_pos = len(current)
+
+                chunks.append((current[:cut_pos], current_start))
+                overlap_text = current[cut_pos - self.overlap : cut_pos] if self.overlap and cut_pos > self.overlap else ""
                 if overlap_text:
-                    current = f"{overlap_text}{current[self.chunk_size:]}"
-                    current_start = current_start + self.chunk_size - len(overlap_text)
+                    current = f"{overlap_text}{current[cut_pos:]}"
+                    current_start = current_start + cut_pos - len(overlap_text)
                 else:
-                    current = current[self.chunk_size:]
-                    current_start = current_start + self.chunk_size
+                    current = current[cut_pos:]
+                    current_start = current_start + cut_pos
 
         if current:
             chunks.append((current, current_start))
@@ -238,11 +274,15 @@ class SemanticChunker:
         nearest = None
         nearest_pos = -1
 
-        for heading in all_headings:
-            if heading['position'] <= chunk_start_pos:
-                if heading['position'] > nearest_pos:
-                    nearest = heading['text']
-                    nearest_pos = heading['position']
+        for heading in all_headings or []:
+            pos = heading.get('position')
+            text = heading.get('text')
+            if pos is None or text is None:
+                continue
+            if pos <= chunk_start_pos:
+                if pos > nearest_pos:
+                    nearest = text
+                    nearest_pos = pos
 
         return nearest
 

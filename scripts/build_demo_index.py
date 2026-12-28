@@ -20,7 +20,7 @@ def _check_path_safe(filepath: Path) -> None:
     """Ensure filepath is inside data/corpus-demo; exit if not."""
     try:
         filepath.resolve().relative_to(DEMO_CORPUS.resolve())
-    except ValueError:
+    except (AttributeError, ValueError):
         print(f"FAIL: {filepath} is outside {DEMO_CORPUS}", file=sys.stderr)
         sys.exit(1)
 

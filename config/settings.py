@@ -66,7 +66,10 @@ else:
             if not line or line.startswith("#") or "=" not in line:
                 continue
             key, value = line.split("=", 1)
-            values[key.strip()] = value.strip()
+            key = key.strip()
+            if not key:
+                continue
+            values[key] = value.strip()
         return values
 
 

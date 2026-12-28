@@ -55,12 +55,36 @@ const INDEX = makeIndex(CHUNKS);
 // ponytail: counted in this instance's memory, so a visitor who lands on two
 // instances gets two allowances; use a Durable Object if that ever matters.
 const visits = new Map();
+export const rateLimitSize = () => visits.size;
+
+const lastVisit = (times) => Math.max(...times);
+// Drop expired visitors first, then the oldest entries, keeping limited visitors while possible.
+function trimVisits(now, keep) {
+  if (visits.size <= 5000) return;
+  for (const [visitor, times] of visits) {
+    if (!times.length || now - lastVisit(times) >= WINDOW_MS) visits.delete(visitor);
+  }
+  if (visits.size <= 5000) return;
+  const oldest = [...visits]
+    .filter(([visitor]) => visitor !== keep)
+    .sort((a, b) => lastVisit(a[1]) - lastVisit(b[1]));
+  for (const [visitor, times] of oldest) {
+    if (visits.size <= 5000) return;
+    if (times.filter((t) => now - t < WINDOW_MS).length < RATE_LIMIT) visits.delete(visitor);
+  }
+  for (const [visitor] of oldest) {
+    if (visits.size <= 5000) return;
+    visits.delete(visitor);
+  }
+}
+
 export function allowed(visitor, now = Date.now()) {
-  if (visits.size > 5000) visits.clear();
+  trimVisits(now, visitor);
   const recent = (visits.get(visitor) || []).filter((t) => now - t < WINDOW_MS);
   if (recent.length >= RATE_LIMIT) return false;
   recent.push(now);
   visits.set(visitor, recent);
+  trimVisits(now, visitor);
   return true;
 }
 
