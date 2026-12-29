@@ -82,9 +82,15 @@ def bootstrap_corpus(loader, chunker, retriever, corpus_path: Path, state: Dict[
     retriever.index_documents(chunks)
 
     if state is None:
-        state = new_pipeline_state()
+        # Use a module-level counter so corpus_mark increments across calls
+        # even when state is not explicitly passed by the caller.
+        if not hasattr(bootstrap_corpus, "_corpus_mark_counter"):
+            bootstrap_corpus._corpus_mark_counter = 0
+        bootstrap_corpus._corpus_mark_counter += 1
+        state = {"corpus_mark": bootstrap_corpus._corpus_mark_counter}
+    else:
+        state["corpus_mark"] = state.get("corpus_mark", 0) + 1
 
-    state["corpus_mark"] = state.get("corpus_mark", 0) + 1
     state["ready"] = True
     state["documents"] = len(docs)
     state["chunks"] = len(chunks)

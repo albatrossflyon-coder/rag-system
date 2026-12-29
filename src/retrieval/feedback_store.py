@@ -29,7 +29,11 @@ class FeedbackStore:
         self._path = path
         self._entries: List[Dict[str, Any]] = []
         if path.exists():
-            self._entries = json.loads(path.read_text(encoding="utf-8"))
+            try:
+                self._entries = json.loads(path.read_text(encoding="utf-8"))
+            except ValueError:
+                # Unreadable file: keep it beside the new one, the next save would write over it.
+                path.replace(path.with_name(path.name + ".broken"))
 
     def record_resolution(self, query: str, resolved_sources: List[str]) -> None:
         """Log that `query` was only answerable after a widened retry, and these are the real

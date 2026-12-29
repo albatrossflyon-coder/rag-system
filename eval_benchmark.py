@@ -273,7 +273,7 @@ def run_benchmark(stack) -> Dict[str, Any]:
                 for doc in reranked
                 if any(_source_matches(expected, doc.get("source", "")) for expected in expected_sources)
             )
-            usage = response.get("usage") or {}
+            usage = response.get("usage") if response.get("usage") is not None else {}
 
             results.append({
                 "query": case["query"],

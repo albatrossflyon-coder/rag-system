@@ -65,7 +65,7 @@ def build_guarded_context(retrieved: List[Dict[str, Any]]) -> str:
     begin, end = _context_boundaries()
     passages = []
     for document in retrieved:
-        content = str(document["content"])
+        content = str(document.get("content", ""))
         content = content.replace(begin, "").replace(end, "")
         passages.append(f"[Source: {document.get('source', 'unknown')}]\n{content}")
     material = "\n\n".join(passages)

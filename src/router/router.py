@@ -42,7 +42,7 @@ QUESTION_KINDS: Dict[str, Dict[str, object]] = {
     },
     "whole_corpus": {
         "pattern": re.compile(
-            r"^\s*(list|show me all|show all|everything|across the whole|across all|all of)\b"
+            r"^\s*(list|show me all|show all|everything|across the whole|across all|all of|show me everything)\b"
             r"|\b(every document|whole corpus|entire corpus|all documents)\b",
             re.IGNORECASE,
         ),

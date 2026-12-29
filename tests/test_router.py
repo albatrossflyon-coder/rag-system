@@ -165,6 +165,18 @@ class RouterClassificationTests(unittest.TestCase):
         self.assertEqual(get_steps_for_kind("general", router_enabled=True), ["retrieve", "rerank"])
 
 
+    def test_show_me_everything_is_whole_corpus(self):
+        # This test captures the fault: "show me everything" was classified as
+        # "general" instead of "whole_corpus" because the pattern expected
+        # "everything" at the start of the query, not after "show me ".
+        """
+        FIXED: Added "show me everything" as an alternative in the whole_corpus pattern
+        """
+        self.assertEqual(classify_question("show me everything"), "whole_corpus")
+
+
+
+
 class RouterBenchmarkTests(unittest.TestCase):
     """Hit rate and seconds before/after on the public finance demo corpus."""
 

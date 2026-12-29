@@ -138,4 +138,6 @@ class VectorStore:
         return [int(doc_id) for doc_id in result["ids"][0]]
 
     def get_embedding(self, index: int) -> List[float]:
+        if index < 0 or index >= len(self._embeddings):
+            raise IndexError(f"Document index {index} out of range (0-{len(self._embeddings)-1})")
         return self._embeddings[index]

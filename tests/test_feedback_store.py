@@ -48,5 +48,14 @@ class FeedbackStoreTests(unittest.TestCase):
         self.assertFalse(self.path.exists())
 
 
+
+    def test_empty_json_file_does_not_crash(self):
+        """An empty or corrupt JSON file should not crash the store."""
+        import tempfile, pathlib
+        tmpdir = tempfile.mkdtemp()
+        path = pathlib.Path(tmpdir) / "feedback.json"
+        path.write_text("")  # empty file
+        store = FeedbackStore(path)
+        self.assertEqual(store._entries, [])
 if __name__ == "__main__":
     unittest.main()

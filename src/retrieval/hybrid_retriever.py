@@ -130,7 +130,7 @@ class HybridRetriever:
         return score
 
     def _recency_multiplier(self, modified_at: Optional[float]) -> float:
-        if not modified_at:
+        if modified_at is None:
             return 1.0
         age_days = max((time.time() - modified_at) / 86400.0, 0.0)
         return 1.0 + RECENCY_MAX_BOOST * math.exp(-age_days / RECENCY_HALF_LIFE_DAYS)

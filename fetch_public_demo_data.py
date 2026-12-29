@@ -30,7 +30,7 @@ def fetch_remoteok() -> list[dict]:
             f"Job: {job.get('position', '')}\n"
             f"Company: {job.get('company', 'Unknown')}\n"
             f"Location: {job.get('location', 'Remote') or 'Remote'}\n"
-            f"Tags: {', '.join(job.get('tags', []))}\n"
+            f"Tags: {', '.join(job.get('tags') or [])}\n"
             f"URL: {job.get('url', '')}\n\n"
             f"{job.get('description', '') or ''}"
         )

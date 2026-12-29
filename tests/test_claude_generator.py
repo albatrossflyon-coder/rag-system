@@ -96,3 +96,11 @@ class CallClaudeFallbackTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+def test_build_guarded_context_handles_missing_content():
+    """build_guarded_context should not crash if a document is missing 'content' key."""
+    from src.generation.claude_generator import build_guarded_context
+    # Document without 'content' key - should not crash with KeyError
+    result = build_guarded_context([{'source': 'test.md'}])
+    # Should produce valid output, not crash
+    assert "The text between the markers" in result
