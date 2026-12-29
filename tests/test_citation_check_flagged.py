@@ -14,7 +14,7 @@ def _install_import_stubs():
     """Stub optional runtime imports so api.main's real model can be loaded here."""
     os.environ["PUBLIC_DEPLOYMENT"] = "true"
 
-    if importlib.util.find_spec("fastapi") is None:
+    if "fastapi" not in sys.modules and importlib.util.find_spec("fastapi") is None:
         fastapi = types.ModuleType("fastapi")
 
         class FastAPI:
@@ -48,7 +48,7 @@ def _install_import_stubs():
         sys.modules["fastapi.middleware"] = middleware
         sys.modules["fastapi.middleware.cors"] = cors
 
-    if importlib.util.find_spec("chromadb") is None:
+    if "chromadb" not in sys.modules and importlib.util.find_spec("chromadb") is None:
         class CollectionStub:
             def upsert(self, *args, **kwargs):
                 pass
@@ -67,7 +67,7 @@ def _install_import_stubs():
         chromadb.PersistentClient = lambda *args, **kwargs: ClientStub()
         sys.modules["chromadb"] = chromadb
 
-    if importlib.util.find_spec("fastembed") is None:
+    if "fastembed" not in sys.modules and importlib.util.find_spec("fastembed") is None:
         class TextEmbedding:
             def __init__(self, *args, **kwargs):
                 pass
