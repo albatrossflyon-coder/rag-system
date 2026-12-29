@@ -32,19 +32,37 @@ class SemanticChunker:
         Position is the character index where the heading starts.
         """
         headings = []
-        # Match ATX headings. The space after the hashes is optional so
-        # '#Heading' is captured, and trailing closing hashes are stripped.
-        for match in re.finditer(r'^(#{1,3})(?!#)[ \t]*(.+?)[ \t]*$', text, re.MULTILINE):
-            hashes = match.group(1)
-            heading_text = match.group(2).strip()
-            heading_text = re.sub(r'\s*#+\s*$', '', heading_text).strip()
-            if not heading_text:
+        lines = text.split("\n")
+        # Compute byte offset of each line's start
+        line_offsets = []
+        offset = 0
+        for line in lines:
+            line_offsets.append(offset)
+            offset += len(line) + 1  # +1 for the newline we split on
+
+        in_code_fence = False
+        for i, line in enumerate(lines):
+            # Track fenced code blocks (``` ... ```)
+            stripped = line.strip()
+            if stripped.startswith("```"):
+                in_code_fence = not in_code_fence
                 continue
-            headings.append({
-                'level': len(hashes),
-                'text': heading_text,
-                'position': match.start()
-            })
+            if in_code_fence:
+                continue
+            # Match ATX headings. The space after the hashes is optional so
+            # '#Heading' is captured, and trailing closing hashes are stripped.
+            match = re.match(r"^(#{1,3})(?!#)\s*(.+?)\s*$", line)
+            if match:
+                hashes = match.group(1)
+                heading_text = match.group(2).strip()
+                heading_text = re.sub(r"\s*#+$", "", heading_text).strip()
+                if not heading_text:
+                    continue
+                headings.append({
+                    'level': len(hashes),
+                    'text': heading_text,
+                    'position': line_offsets[i]
+                })
         return headings
 
     def _table_spans(self, text: str) -> List[Tuple[int, int]]:
