@@ -97,3 +97,10 @@ def test_retrieval_only_counts_answerable_questions_and_names_misses():
     assert out["hits"] == 5
     assert "no_answer" not in out["groups"]
     assert len(out["groups"]["two_documents"]["missed"]) == 10
+
+
+def test_source_matches_whole_file_name_only():
+    same = eval_benchmark._source_matches
+    assert same("data/corpus/mcp-protocol.md", "mcp-protocol.md")
+    assert same("data/corpus/mcp-protocol.md", "data/corpus/mcp-protocol.md#3")
+    assert not same("data/corpus/mcp-protocol.md", "some-other-mcp-protocol.md")

@@ -88,7 +88,8 @@ def get_benchmark_groups() -> Dict[str, List[Dict[str, Any]]]:
 
 def _source_matches(expected_source: str, retrieved_source: str) -> bool:
     """Match a repo-relative source path against a retrieval source string."""
-    return Path(expected_source).name in retrieved_source
+    # whole file name, a "#chunk" ending is ignored: "x-mcp.md" is not "mcp.md" (card 5167)
+    return Path(expected_source).name == Path(retrieved_source.split("#")[0]).name
 
 
 def _retrieval_hit(expected_sources: List[str], retrieved_sources) -> bool:
