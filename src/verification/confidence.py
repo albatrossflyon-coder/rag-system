@@ -1,10 +1,25 @@
 """Derive a retrieval-confidence state from real, already-computed signals -- not another LLM call."""
 
+import re
 from typing import Any, Dict, List, Optional
+
+from src.answer_cache import is_unknown_reply
 
 INSUFFICIENT_PHRASE = "I don't have information on this in the provided context."
 MIN_HIGH_CONFIDENCE_RERANK_SCORE = 0.3
 MIN_HIGH_CONFIDENCE_SOURCES = 2
+
+
+def _proven(citations: List[Dict[str, Any]]) -> bool:
+    # A marker with no claim in front of it is "supported" by default and proves nothing.
+    return any(citation.get("supported") and citation.get("claim") for citation in citations)
+
+
+def _is_refusal(answer: str, citations: List[Dict[str, Any]]) -> bool:
+    """The model says it does not know, in any wording, and backs nothing up. Only the first sentence
+    counts: a real answer may say later that it does not know of something more."""
+    first_sentence = re.split(r"(?<=[.!?])\s", answer.strip(), maxsplit=1)[0]
+    return is_unknown_reply(first_sentence) and not _proven(citations)
 
 
 def assess_confidence(
@@ -14,13 +29,13 @@ def assess_confidence(
     conflicts: Optional[List[str]] = None,
 ) -> str:
     """Return one of: insufficient_evidence, conflicting_evidence, stale_evidence, medium_confidence, high_confidence."""
-    if not reranked_context or INSUFFICIENT_PHRASE in answer:
+    citations = citation_check.get("citations", [])
+    if not reranked_context or INSUFFICIENT_PHRASE in answer or _is_refusal(answer, citations):
         return "insufficient_evidence"
 
     if conflicts:
         return "conflicting_evidence"
 
-    citations = citation_check.get("citations", [])
     if citations and all(citation.get("stale") for citation in citations):
         return "stale_evidence"
 
@@ -40,9 +55,7 @@ def assess_confidence(
     # rerank score. Falling back to 0.0 would cap every such answer at medium forever,
     # even when the citation check verified real support from independent sources. Judge
     # the evidence we do have instead -- but never call an unsupported answer sure.
-    # A marker with no claim in front of it is "supported" by default and proves nothing.
-    proven = any(citation.get("supported") and citation.get("claim") for citation in citations)
-    if proven and distinct_sources >= MIN_HIGH_CONFIDENCE_SOURCES:
+    if _proven(citations) and distinct_sources >= MIN_HIGH_CONFIDENCE_SOURCES:
         return "high_confidence"
 
     return "medium_confidence"
