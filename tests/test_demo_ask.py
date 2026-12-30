@@ -120,7 +120,7 @@ def test_an_unexpected_pipeline_error_is_a_500(api_main, monkeypatch):
     with pytest.raises(HTTPException) as raised:
         _run(api_main.demo_ask(api_main.QueryRequest(query="What is MCP?")))
 
-    assert (raised.value.status_code, raised.value.detail) == (500, "unexpected")
+    assert (raised.value.status_code, raised.value.detail) == (500, "Something went wrong. Please try again.")
 
 
 def test_a_pipeline_http_error_keeps_its_status(api_main, monkeypatch):

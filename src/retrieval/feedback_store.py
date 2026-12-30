@@ -13,6 +13,7 @@ prune old entries) before this matters at scale.
 """
 
 import json
+import threading
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Set
@@ -27,6 +28,7 @@ class FeedbackStore:
 
     def __init__(self, path: Path):
         self._path = path
+        self._lock = threading.Lock()  # questions are answered side by side
         self._entries: List[Dict[str, Any]] = []
         if path.exists():
             try:
@@ -42,14 +44,15 @@ class FeedbackStore:
             return
         model = get_shared_embedding_model()
         embedding = embed_texts(model, [query])[0]
-        self._entries.append({
-            "query": query,
-            "query_embedding": embedding,
-            "resolved_sources": resolved_sources,
-            "logged_at": time.time(),
-        })
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._path.write_text(json.dumps(self._entries), encoding="utf-8")
+        with self._lock:
+            self._entries.append({
+                "query": query,
+                "query_embedding": embedding,
+                "resolved_sources": resolved_sources,
+                "logged_at": time.time(),
+            })
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            self._path.write_text(json.dumps(self._entries), encoding="utf-8")
 
     def find_boost_sources(self, query: str) -> Set[str]:
         """Sources previously resolved by a similar failed-then-retried query."""

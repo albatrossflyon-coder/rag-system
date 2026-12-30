@@ -1,11 +1,14 @@
 """FastAPI RAG endpoint."""
 
 from fastapi import FastAPI, HTTPException
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Optional
 import sys
 import os
+import logging
+import threading
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
@@ -75,8 +78,8 @@ app.add_middleware(
 )
 
 class QueryRequest(BaseModel):
-    query: str
-    top_k: Optional[int] = None
+    query: str = Field(max_length=2000)
+    top_k: Optional[int] = Field(default=None, ge=1, le=20)
 
 class CitationRecord(BaseModel):
     claim: str
@@ -133,9 +136,14 @@ def _generate_and_check(stack, query: str, reranked: list):
     return response, citation_check, confidence, conflicts
 
 
+# Each answer needs memory for its own embedding run, and the public server has 2 GB.
+_ANSWERS_AT_ONCE = threading.BoundedSemaphore(4)
+
+
 def _ask(stack, query: str, top_k: Optional[int]) -> QueryResponse:
-    return logged("demo" if stack is demo else "personal", query, lambda: _answer(stack, query, top_k),
-                  keep_words=settings.log_question_text)
+    with _ANSWERS_AT_ONCE:
+        return logged("demo" if stack is demo else "personal", query, lambda: _answer(stack, query, top_k),
+                      keep_words=settings.log_question_text)
 
 
 def _answer(stack, query: str, top_k: Optional[int]) -> QueryResponse:
@@ -254,13 +262,16 @@ async def ask(request: QueryRequest):
     if not request.query.strip():
         raise HTTPException(status_code=400, detail="Query must not be empty.")
     try:
-        return _ask(personal, request.query, request.top_k)
+        return await run_in_threadpool(_ask, personal, request.query, request.top_k)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except RuntimeError as e:
         raise HTTPException(status_code=503, detail=str(e))
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        logging.exception("Unexpected error in /ask")
+        raise HTTPException(status_code=500, detail="Something went wrong. Please try again.")
 
 
 @app.post("/demo/ask", response_model=QueryResponse)
@@ -269,7 +280,7 @@ async def demo_ask(request: QueryRequest):
     if not request.query.strip():
         raise HTTPException(status_code=400, detail="Query must not be empty.")
     try:
-        return _ask(demo, request.query, request.top_k)
+        return await run_in_threadpool(_ask, demo, request.query, request.top_k)
     except HTTPException:
         raise
     except ValueError as e:
@@ -277,7 +288,8 @@ async def demo_ask(request: QueryRequest):
     except RuntimeError as e:
         raise HTTPException(status_code=503, detail=str(e))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        logging.exception("Unexpected error in /demo/ask")
+        raise HTTPException(status_code=500, detail="Something went wrong. Please try again.")
 
 
 @app.post("/chat", response_model=ChatResponse)
@@ -291,7 +303,8 @@ async def chat(request: QueryRequest):
         if not personal.pipeline_state["ready"]:
             raise HTTPException(status_code=503, detail="Corpus not yet indexed.")
 
-        result = agent.invoke(
+        result = await run_in_threadpool(
+            agent.invoke,
             {"query": request.query, "intent": "", "retrieved": [], "answer": "", "sources": []}
         )
         return ChatResponse(answer=result["answer"], sources=result["sources"], intent=result["intent"])
@@ -299,8 +312,11 @@ async def chat(request: QueryRequest):
         raise HTTPException(status_code=400, detail=str(e))
     except RuntimeError as e:
         raise HTTPException(status_code=503, detail=str(e))
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        logging.exception("Unexpected error in /chat")
+        raise HTTPException(status_code=500, detail="Something went wrong. Please try again.")
 
 @app.get("/health")
 async def health():
@@ -344,7 +360,7 @@ async def eval_run():
     if not pipeline_state.get("ready"):
         raise HTTPException(status_code=503, detail="Corpus not yet indexed.")
     from eval_benchmark import run_benchmark
-    return run_benchmark(personal)
+    return await run_in_threadpool(run_benchmark, personal)
 
 @app.get("/metrics")
 async def metrics():

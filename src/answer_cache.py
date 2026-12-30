@@ -9,6 +9,7 @@ and only the newest 200 are kept. No third-party package is used.
 from __future__ import annotations
 
 import dataclasses
+import threading
 import time
 from collections import OrderedDict
 from typing import Any, Callable, Hashable, Optional, Tuple
@@ -68,6 +69,7 @@ class AnswerCache:
         self.max_entries = max_entries
         self.ttl_seconds = ttl_seconds
         self._clock = clock
+        self._lock = threading.Lock()
         self._entries: "OrderedDict[Tuple[Hashable, str, Hashable], Tuple[Any, float]]" = OrderedDict()
 
     @staticmethod
@@ -75,28 +77,32 @@ class AnswerCache:
         return (corpus, normalize_question(question), mark)
 
     def get(self, corpus: Hashable, question: str, mark: Hashable) -> Optional[Any]:
-        key = self.key(corpus, question, mark)
-        entry = self._entries.get(key)
-        if entry is None:
-            return None
-        value, stored_at = entry
-        if self._clock() - stored_at >= self.ttl_seconds:
-            del self._entries[key]
-            return None
-        return value
+        with self._lock:
+            key = self.key(corpus, question, mark)
+            entry = self._entries.get(key)
+            if entry is None:
+                return None
+            value, stored_at = entry
+            if self._clock() - stored_at >= self.ttl_seconds:
+                del self._entries[key]
+                return None
+            return value
 
     def put(self, corpus: Hashable, question: str, mark: Hashable, value: Any) -> None:
-        key = self.key(corpus, question, mark)
-        self._entries[key] = (value, self._clock())
-        self._entries.move_to_end(key)
-        while len(self._entries) > self.max_entries:
-            self._entries.popitem(last=False)
+        with self._lock:
+            key = self.key(corpus, question, mark)
+            self._entries[key] = (value, self._clock())
+            self._entries.move_to_end(key)
+            while len(self._entries) > self.max_entries:
+                self._entries.popitem(last=False)
 
     def clear(self) -> None:
-        self._entries.clear()
+        with self._lock:
+            self._entries.clear()
 
     def __len__(self) -> int:
-        return len(self._entries)
+        with self._lock:
+            return len(self._entries)
 
 
 def cached_call(cache: AnswerCache, corpus: Hashable, question: str, mark: Hashable,

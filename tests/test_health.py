@@ -84,9 +84,10 @@ def _load_api_main():
             FastAPI=_FakeApp,
             HTTPException=type("HTTPException", (Exception,), {}),
         ),
+        "fastapi.concurrency": _module("fastapi.concurrency", run_in_threadpool=noop),
         "fastapi.middleware": _module("fastapi.middleware", __path__=[]),
         "fastapi.middleware.cors": _module("fastapi.middleware.cors", CORSMiddleware=object),
-        "pydantic": _module("pydantic", BaseModel=type("BaseModel", (), {})),
+        "pydantic": _module("pydantic", BaseModel=type("BaseModel", (), {}), Field=noop),
         "src.pipeline": _module(
             "src.pipeline",
             build_rag_stack=lambda *args, **kwargs: SimpleNamespace(pipeline_state=_state()),
