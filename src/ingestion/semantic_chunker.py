@@ -41,13 +41,22 @@ class SemanticChunker:
             offset += len(line) + 1  # +1 for the newline we split on
 
         in_code_fence = False
+        fence_marker = ""
         for i, line in enumerate(lines):
-            # Track fenced code blocks (``` ... ```)
+            # Track fenced code blocks, both backtick fences (``` ... ```)
+            # and tilde fences (~~~ ... ~~~). The marker of the opening fence
+            # is remembered so that only a fence of the same kind closes it.
             stripped = line.strip()
-            if stripped.startswith("```"):
-                in_code_fence = not in_code_fence
+            if not in_code_fence and (
+                stripped.startswith("```") or stripped.startswith("~~~")
+            ):
+                in_code_fence = True
+                fence_marker = stripped[:3]
                 continue
             if in_code_fence:
+                if stripped.startswith(fence_marker):
+                    in_code_fence = False
+                    fence_marker = ""
                 continue
             # Match ATX headings. The space after the hashes is optional so
             # '#Heading' is captured, and trailing closing hashes are stripped.
