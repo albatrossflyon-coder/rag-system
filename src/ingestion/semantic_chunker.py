@@ -225,7 +225,12 @@ class SemanticChunker:
                 overlap_text = "" if current_has_table else (current[-self.overlap:] if self.overlap else "")
                 if overlap_text:
                     prev_len = len(current)
-                    current = f"{overlap_text}{block_text}"
+                    # Never glue the tail of the previous block directly onto the
+                    # next block; keep a blank line between them when the join
+                    # would otherwise merge two words (e.g. a heading onto the
+                    # paragraph that follows it).
+                    sep = "\n\n" if not overlap_text[-1].isspace() and not block_text[:1].isspace() else ""
+                    current = f"{overlap_text}{sep}{block_text}"
                     current_start = current_start + prev_len - len(overlap_text)
                 else:
                     current = block_text
