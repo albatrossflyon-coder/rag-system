@@ -12,11 +12,11 @@ ever needs to be airtight: a real cross-encoder entailment model instead of cosi
 
 import re
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, List, Optional
 
 from src.retrieval.vector_store import cosine_similarity, embed_texts, get_shared_embedding_model
 
-CITATION_RE = re.compile(r"\[Source:\s*([^\]]+)\]")
+CITATION_RE = re.compile(r"\[Source:\s*([^\]]+)\]", re.IGNORECASE)
 CONFLICT_RE = re.compile(r"\[Conflict:\s*([^\]]+)\]")
 SUPPORT_THRESHOLD = 0.55
 
@@ -44,13 +44,33 @@ def parse_conflicts(answer: str) -> List[str]:
     return [match.group(1).strip() for match in CONFLICT_RE.finditer(answer)]
 
 
-def _split_claims(answer: str) -> List[tuple]:
-    """Split the answer into (claim_text, cited_source) pairs, one per [Source: ...] marker."""
+def _split_claims(
+    answer: str, known_sources: Optional[Iterable[str]] = None
+) -> List[tuple]:
+    """Split the answer into (claim_text, cited_source) pairs, one per cited file.
+
+    A single [Source: ...] marker may name several files separated by a comma or
+    semicolon, optionally repeating the word Source:. A known source name that
+    itself contains a comma is kept whole when it is the marker's entire text.
+    """
+    known = set(known_sources or ())
+    trim_chars = " \t\r\n`'\""
+    separator = re.compile(r"\s*[,;]\s*(?:source\s*:\s*)?", re.IGNORECASE)
     claims = []
     last_end = 0
     for match in CITATION_RE.finditer(answer):
         claim_text = answer[last_end:match.start()].strip()
-        claims.append((claim_text, match.group(1).strip()))
+        raw = match.group(1)
+        whole = raw.strip(trim_chars)
+        if whole and whole in known:
+            sources = [whole]
+        else:
+            sources = [part.strip(trim_chars) for part in separator.split(raw)]
+            sources = [source for source in sources if source]
+            if not sources:
+                sources = [whole]
+        for source in sources:
+            claims.append((claim_text, source))
         last_end = match.end()
     # Capture remaining text after the last [Source: ...] marker
     if last_end < len(answer) and claims:
@@ -80,7 +100,8 @@ def verify_citations(answer: str, context: List[Dict[str, Any]]) -> Dict[str, An
     the chunk that best supports its claim; legacy chunks without those fields
     load with None values.
     """
-    claims = _split_claims(answer)
+    known_sources = {document.get("source", "unknown") for document in context}
+    claims = _split_claims(answer, known_sources)
     if not claims:
         return {"checked": 0, "supported": 0, "flagged": [], "citations": []}
 
