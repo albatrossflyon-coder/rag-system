@@ -9,6 +9,7 @@ fact appearing in two source docs) before the final top_k cut.
 import math
 import re
 import time
+import unicodedata
 from collections import Counter
 from typing import Any, Dict, List, Optional
 
@@ -16,7 +17,7 @@ from .feedback_store import FeedbackStore
 from .knowledge_graph import KnowledgeGraph
 from .vector_store import VectorStore, cosine_similarity
 
-TOKEN_RE = re.compile(r"[A-Za-z0-9_]+")
+TOKEN_RE = re.compile(r"\w+(?:\+\+|#)?")
 
 RECENCY_HALF_LIFE_DAYS = 90.0
 RECENCY_MAX_BOOST = 0.2  # newest docs get up to +20% score; old docs get no penalty, just no boost
@@ -79,7 +80,59 @@ class HybridRetriever:
 
     @staticmethod
     def _tokenize(text: str) -> List[str]:
-        return TOKEN_RE.findall(text.lower())
+        # Lowercase first, then fold accents: NFKD decomposes them, the
+        # combining marks U+0300-U+036F are dropped, and NFC recomposes the
+        # rest so "Zürich" and "Zurich" produce the same token.
+        folded = unicodedata.normalize("NFKD", text.lower())
+        folded = "".join(char for char in folded if not 0x0300 <= ord(char) <= 0x036F)
+        folded = unicodedata.normalize("NFC", folded)
+
+        cjk_ranges = (
+            (0x3005, 0x3006),    # iteration and closing marks
+            (0x3040, 0x30FF),    # Hiragana and Katakana
+            (0x31F0, 0x31FF),    # Katakana phonetic extensions
+            (0x3400, 0x4DBF),    # CJK unified ideographs extension A
+            (0x4E00, 0x9FFF),    # CJK unified ideographs
+            (0xF900, 0xFAFF),    # CJK compatibility ideographs
+            (0xFF66, 0xFF9F),    # Halfwidth Katakana
+            (0x20000, 0x2EBEF),  # CJK unified ideographs extensions B-F
+        )
+
+        def is_cjk(char: str) -> bool:
+            code = ord(char)
+            return any(start <= code <= end for start, end in cjk_ranges)
+
+        tokens: List[str] = []
+        for raw in TOKEN_RE.findall(folded):
+            suffix = ""
+            if raw.endswith("++"):
+                raw, suffix = raw[:-2], "++"
+            elif raw.endswith("#"):
+                raw, suffix = raw[:-1], "#"
+
+            # Split a matched run into CJK and non-CJK pieces. Without this,
+            # \w+ would merge adjacent scripts such as "abc東京" into one token.
+            runs: List[tuple] = []
+            for char in raw:
+                char_is_cjk = is_cjk(char)
+                if runs and runs[-1][1] == char_is_cjk:
+                    runs[-1] = (runs[-1][0] + char, char_is_cjk)
+                else:
+                    runs.append((char, char_is_cjk))
+
+            for position, (run, run_is_cjk) in enumerate(runs):
+                if run_is_cjk:
+                    if len(run) == 1:
+                        tokens.append(run)
+                    else:
+                        tokens.extend(run[index:index + 2] for index in range(len(run) - 1))
+                    continue
+                token = run
+                if position == len(runs) - 1 and suffix and run[0].isalpha():
+                    token += suffix
+                tokens.append(token)
+
+        return tokens
 
     def index_documents(self, documents: List[Dict[str, Any]]) -> None:
         """Index chunked documents for hybrid retrieval."""
