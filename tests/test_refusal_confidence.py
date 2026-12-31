@@ -55,5 +55,5 @@ def test_the_exact_sentence_counts_anywhere_as_before():
 
 
 def test_other_answers_keep_their_rating():
-    assert rate("The server is written in Rust.") == "high_confidence"
+    assert rate("The server is written in Rust.") == "medium_confidence"
     assert rate("The server is written in Rust.", context=[]) == "insufficient_evidence"

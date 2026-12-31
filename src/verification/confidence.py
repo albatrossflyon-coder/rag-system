@@ -47,7 +47,7 @@ def assess_confidence(
     if any("rerank_score" in doc for doc in reranked_context):
         # Reranking really ran: the cross-encoder score is the strongest signal we have.
         top_score = max((doc.get("rerank_score", 0.0) for doc in reranked_context), default=0.0)
-        if top_score >= MIN_HIGH_CONFIDENCE_RERANK_SCORE and distinct_sources >= MIN_HIGH_CONFIDENCE_SOURCES:
+        if top_score >= MIN_HIGH_CONFIDENCE_RERANK_SCORE and distinct_sources >= MIN_HIGH_CONFIDENCE_SOURCES and _proven(citations):
             return "high_confidence"
         return "medium_confidence"
 
