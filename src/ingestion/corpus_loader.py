@@ -1,6 +1,7 @@
 """Load corpus from various formats (markdown, PDF, JSON)."""
 
 import json
+import logging
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -14,8 +15,13 @@ class CorpusLoader:
         """Load all .md files, including nested subfolders."""
         docs = []
         for md_file in self.corpus_path.rglob("*.md"):
+            try:
+                content = md_file.read_text(encoding="utf-8-sig")
+            except UnicodeDecodeError:
+                content = md_file.read_text(encoding="utf-8", errors="replace")
+                logging.warning("%s", md_file.name)
             docs.append({
-                "content": md_file.read_text(encoding="utf-8"),
+                "content": content,
                 "source": str(md_file.relative_to(self.corpus_path)).replace("\\", "/"),
                 "format": "markdown",
                 "metadata": {"modified_at": md_file.stat().st_mtime}
@@ -27,27 +33,36 @@ class CorpusLoader:
         docs = []
         for json_file in self.corpus_path.rglob("*.json"):
             file_modified_at = json_file.stat().st_mtime
-            with open(json_file) as f:
-                try:
-                    data = json.load(f)
-                except json.JSONDecodeError:
+            try:
+                raw = json_file.read_text(encoding="utf-8-sig")
+            except (UnicodeDecodeError, OSError):
+                logging.warning("%s", json_file.name)
+                continue
+            try:
+                data = json.loads(raw)
+            except (json.JSONDecodeError, ValueError):
+                logging.warning("%s", json_file.name)
+                continue
+            if not isinstance(data, list):
+                continue
+            for index, item in enumerate(data):
+                if not isinstance(item, dict):
                     continue
-                if isinstance(data, list):
-                    for index, item in enumerate(data):
-                        metadata = dict(item.get("metadata", {}))
-                        metadata.setdefault("modified_at", file_modified_at)
-                        docs.append({
-                            "content": item.get("text", ""),
-                            # Indexed per-item, not just the filename -- a JSON file holding many
-                            # separate records (job postings, leads) needs per-record citations and
-                            # per-record freshness, not one shared identifier for every record in
-                            # the file. Real bug found via testing: two records sharing one source
-                            # string made the staleness flag (per-source, not per-chunk) resolve to
-                            # whichever record's modified_at happened to be newest across the file.
-                            "source": f"{json_file.name}#{index}",
-                            "format": "json",
-                            "metadata": metadata
-                        })
+                text = item.get("text")
+                if not text:
+                    continue
+                metadata = item.get("metadata", {})
+                if not isinstance(metadata, dict):
+                    metadata = {}
+                metadata = dict(metadata)
+                metadata.setdefault("modified_at", file_modified_at)
+                source = str(json_file.relative_to(self.corpus_path)).replace("\\", "/") + f"#{index}"
+                docs.append({
+                    "content": text,
+                    "source": source,
+                    "format": "json",
+                    "metadata": metadata
+                })
         return docs
     
     def load_all(self) -> List[Dict[str, Any]]:

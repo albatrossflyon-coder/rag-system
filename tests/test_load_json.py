@@ -42,11 +42,15 @@ class LoadJsonTests(unittest.TestCase):
         corpus, loader = self._make_loader({"obj.json": {"text": "hello"}})
         self.assertEqual(loader.load_json(), [])
 
-    def test_missing_text_defaults_to_empty_string(self):
+    def test_missing_text_is_left_out(self):
         corpus, loader = self._make_loader({"jobs.json": [{"metadata": {}}]})
         docs = loader.load_json()
-        self.assertEqual(len(docs), 1)
-        self.assertEqual(docs[0]["content"], "")
+        self.assertEqual(len(docs), 0)
+
+    def test_empty_text_is_left_out(self):
+        corpus, loader = self._make_loader({"jobs.json": [{"text": "", "metadata": {}}]})
+        docs = loader.load_json()
+        self.assertEqual(len(docs), 0)
 
     def test_item_without_metadata_gets_modified_at(self):
         corpus, loader = self._make_loader({"jobs.json": [{"text": "hi"}]})
